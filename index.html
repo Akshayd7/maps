@@ -55,6 +55,49 @@
   .panel .attr{font-size:11px;color:#80868b;padding:8px 14px;background:#fafafa;text-align:right}
   .panel .empty{font-size:14px;color:var(--muted);padding:14px}
 
+  .nav-top{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);z-index:14;
+    display:flex;align-items:center;gap:14px;background:#fff;color:var(--ink);border-radius:12px;
+    padding:14px 16px;box-shadow:0 2px 10px rgba(60,64,67,.3)}
+  .nav-top[hidden]{display:none}
+  .nav-top .arrow{flex:none;font-size:30px;line-height:1;color:#137333;font-weight:700;
+    width:34px;text-align:center}
+  .nav-top .txt{min-width:0;flex:1}
+  .nav-top .txt b{display:block;font-size:19px;font-weight:600;line-height:1.22;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .nav-top .txt small{display:block;font-size:14px;color:var(--muted);margin-top:3px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nav-bottom{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 52px);z-index:14;
+    display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:12px 14px;
+    box-shadow:0 2px 10px rgba(60,64,67,.3)}
+  .nav-bottom[hidden]{display:none}
+  .nav-bottom .txt{flex:1;min-width:0}
+  .nav-bottom .txt b{display:block;font-size:18px;font-weight:600;color:#137333}
+  .nav-bottom .txt small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+  .nav-bottom button{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:#f1f3f4;
+    color:var(--ink);font-size:20px;line-height:1;font-family:inherit;cursor:pointer;touch-action:manipulation}
+  .nav-fab{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 112px);z-index:14;
+    width:48px;height:48px;border-radius:50%;border:0;background:#fff;box-shadow:var(--shadow);
+    display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+  .nav-fab[hidden]{display:none}
+  .nav-fab svg{width:22px;height:22px;fill:#1a73e8;transition:transform .2s}
+  .live-layer{position:fixed;inset:0;z-index:6;touch-action:none}
+  .live-layer canvas{width:100%;height:100%;display:block}
+  .live-bar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 42px);z-index:12;
+    display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;
+    box-shadow:var(--shadow)}
+  .live-bar[hidden]{display:none}
+  .pulse{width:10px;height:10px;border-radius:50%;background:#1a73e8;flex:none;
+    box-shadow:0 0 0 0 rgba(26,115,232,.6);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(26,115,232,.55)}70%{box-shadow:0 0 0 12px rgba(26,115,232,0)}100%{box-shadow:0 0 0 0 rgba(26,115,232,0)}}
+  .live-bar .txt{flex:1;min-width:0;font-size:14px;color:var(--ink);line-height:1.25}
+  .live-bar .txt b{font-weight:600}
+  .live-bar .txt small{display:block;color:var(--muted);font-size:12px}
+  .live-btn{flex:none;height:36px;padding:0 14px;border-radius:18px;border:0;font-family:inherit;
+    font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation}
+  .live-btn.ghost{background:#f1f3f4;color:var(--ink)}
+  .live-btn.stop{background:#ea4335;color:#fff}
+  .fab.live-on{background:#1a73e8;color:#fff}
+
   .fabs{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 112px);
     display:flex;flex-direction:column;gap:12px;z-index:10}
   .fab{display:grid;place-items:center;width:52px;height:52px;border:0;border-radius:50%;touch-action:manipulation;
@@ -123,6 +166,9 @@
 </div>
 
 <div class="fabs">
+  <button class="fab" id="liveBtn" type="button" aria-label="Live location" title="Live location">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+  </button>
   <button class="fab" id="locBtn" type="button" aria-label="My location" title="My location">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.99 8.99 0 0 0 13 3.06V1h-2v2.06A8.99 8.99 0 0 0 3.06 11H1v2h2.06A8.99 8.99 0 0 0 11 20.94V23h2v-2.06A8.99 8.99 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>
   </button>
@@ -156,8 +202,31 @@
     <button class="mode" type="button" data-mode="b">Bike</button>
   </div>
   <button class="primary" id="goDir" type="button">Open in Google Maps</button>
-  <button class="secondary" id="hereDir" type="button">Show route on this map</button>
+  <button class="secondary" id="hereDir" type="button">Start navigation</button>
 </section>
+
+<div class="nav-top" id="navTop" hidden>
+  <div class="arrow" id="navArrow">&#8593;</div>
+  <div class="txt"><b id="navInstruction">Starting…</b><small id="navIn"></small></div>
+</div>
+
+<div class="nav-bottom" id="navBottom" hidden>
+  <div class="txt"><b id="navEtaBig">–</b><small id="navRemain">–</small></div>
+  <button id="endNav" type="button" aria-label="Exit navigation">&#10005;</button>
+</div>
+
+<button class="nav-fab" id="navRecenter" type="button" aria-label="Recenter map" hidden>
+  <svg id="navCompass" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L21 21l-9-5-9 5 9-19z"/></svg>
+</button>
+
+<div class="live-layer" id="liveLayer" hidden><canvas id="liveCanvas"></canvas></div>
+
+<div class="live-bar" id="liveBar" hidden>
+  <span class="pulse" aria-hidden="true"></span>
+  <span class="txt"><b>Live location</b><small id="liveText">waiting for GPS…</small></span>
+  <button class="live-btn ghost" id="recenterBtn" type="button">Recenter</button>
+  <button class="live-btn stop" id="stopLive" type="button">Stop</button>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -172,6 +241,29 @@
   var panel = document.getElementById("panel");
   var locBtn = document.getElementById("locBtn");
   var dirBtn = document.getElementById("dirBtn");
+  var liveBtn = document.getElementById("liveBtn");
+  var liveLayer = document.getElementById("liveLayer");
+  var liveCanvas = document.getElementById("liveCanvas");
+  var liveBar = document.getElementById("liveBar");
+  var liveText = document.getElementById("liveText");
+  var recenterBtn = document.getElementById("recenterBtn");
+  var stopLiveBtn = document.getElementById("stopLive");
+
+  var live = { on: false, watchId: 0, view: null, last: null, lastReload: 0, ctx: null, w: 0, h: 0, dot: null };
+  var navTop = document.getElementById("navTop");
+  var navBottom = document.getElementById("navBottom");
+  var navArrow = document.getElementById("navArrow");
+  var navInstruction = document.getElementById("navInstruction");
+  var navIn = document.getElementById("navIn");
+  var navRemain = document.getElementById("navRemain");
+  var navEtaBig = document.getElementById("navEtaBig");
+  var navRecenter = document.getElementById("navRecenter");
+  var navCompass = document.getElementById("navCompass");
+  var endNav = document.getElementById("endNav");
+
+  var nav = { on: false, coords: [], cum: [], total: 0, steps: [], watchId: 0, view: null,
+              pos: null, remain: 0, duration: 0, originalDuration: 0, next: null, lastReload: 0,
+              heading: null, prev: null };
   var sheet = document.getElementById("dirSheet");
   var closeSheet = document.getElementById("closeSheet");
   var fromInput = document.getElementById("from");
@@ -200,6 +292,11 @@
 
   function mapsUrl(query, zoom) {
     return "https://www.google.com/maps?q=" + enc(query) + "&z=" + (zoom || 14) + "&hl=en&output=embed";
+  }
+
+  function llUrl(lat, lng, zoom) {
+    return "https://maps.google.com/maps?ll=" + Number(lat).toFixed(6) + "," + Number(lng).toFixed(6) +
+      "&z=" + (zoom || 17) + "&output=embed";
   }
 
   function googleSearchUrl(query) {
@@ -462,6 +559,497 @@
     }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   });
 
+
+  /* ---------- live location ---------- */
+
+  function coordsOf(pos) {
+    return Number(pos.lat).toFixed(6) + "," + Number(pos.lng).toFixed(6);
+  }
+
+  function mercator(lat, lng, zoom) {
+    var size = 256 * Math.pow(2, zoom);
+    var s = Math.sin(lat * Math.PI / 180);
+    return {
+      x: (lng + 180) / 360 * size,
+      y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * size
+    };
+  }
+
+  function projectToScreen(lat, lng, view, w, h) {
+    var p = mercator(lat, lng, view.zoom);
+    var c = mercator(view.lat, view.lng, view.zoom);
+    return { x: w / 2 + (p.x - c.x), y: h / 2 + (p.y - c.y) };
+  }
+
+  function metersPerPixel(lat, zoom) {
+    return 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom);
+  }
+
+  function sizeCanvas() {
+    var dpr = window.devicePixelRatio || 1;
+    live.w = liveLayer.clientWidth || window.innerWidth;
+    live.h = liveLayer.clientHeight || window.innerHeight;
+    liveCanvas.width = Math.round(live.w * dpr);
+    liveCanvas.height = Math.round(live.h * dpr);
+    live.ctx = liveCanvas.getContext("2d");
+    live.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function drawLive() {
+    if (!live.on || !live.ctx || !live.view || !live.last) return;
+    var ctx = live.ctx;
+    var w = live.w;
+    var h = live.h;
+    ctx.clearRect(0, 0, w, h);
+    drawRoute(ctx);
+    var pt = projectToScreen(live.last.lat, live.last.lng, live.view, w, h);
+    var mpp = metersPerPixel(live.last.lat, live.view.zoom);
+    var radius = Math.max(14, (live.last.acc || 15) / mpp);
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(26,115,232,0.14)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(26,115,232,0.42)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    if (nav.on && nav.heading !== null) {
+      var cone = Math.PI / 7;
+      ctx.beginPath();
+      ctx.moveTo(pt.x, pt.y);
+      ctx.arc(pt.x, pt.y, 34, nav.heading - Math.PI / 2 - cone, nav.heading - Math.PI / 2 + cone);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(26,115,232,0.22)";
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#1a73e8";
+    ctx.fill();
+    live.dot = pt;
+  }
+
+  function startLive() {
+    if (live.on) return;
+    if (!navigator.geolocation) {
+      showToast("This browser has no location support");
+      return;
+    }
+    liveBtn.classList.add("busy");
+    navigator.geolocation.getCurrentPosition(function (position) {
+      liveBtn.classList.remove("busy");
+      beginLive(position);
+    }, function (error) {
+      liveBtn.classList.remove("busy");
+      showToast((error && error.code === 1)
+        ? "Location permission is blocked. Allow it for this site in the browser settings."
+        : "Could not start live location. Try again.", 4200);
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  }
+
+  function beginLive(position) {
+    var lat = position.coords.latitude;
+    var lng = position.coords.longitude;
+    var acc = position.coords.accuracy || 20;
+    live.on = true;
+    live.view = { lat: lat, lng: lng, zoom: 17 };
+    live.last = { lat: lat, lng: lng, acc: acc };
+    live.lastReload = Date.now();
+    liveBtn.classList.add("live-on");
+    liveLayer.hidden = false;
+    liveBar.hidden = false;
+    closePanel();
+    sizeCanvas();
+    loadFrame(llUrl(lat, lng, 17));
+    drawLive();
+    liveText.textContent = "\u00b1" + Math.round(acc) + " m \u00b7 waiting for updates";
+    live.watchId = navigator.geolocation.watchPosition(onLivePos, onLiveError, {
+      enableHighAccuracy: true, timeout: 20000, maximumAge: 3000
+    });
+  }
+
+  function onLivePos(position) {
+    if (!live.on) return;
+    var lat = position.coords.latitude;
+    var lng = position.coords.longitude;
+    live.last = { lat: lat, lng: lng, acc: position.coords.accuracy || 20 };
+    drawLive();
+    var time = new Date();
+    liveText.textContent = "\u00b1" + Math.round(live.last.acc) + " m \u00b7 " +
+      String(time.getHours()).padStart(2, "0") + ":" + String(time.getMinutes()).padStart(2, "0") + ":" + String(time.getSeconds()).padStart(2, "0");
+    var pt = projectToScreen(lat, lng, live.view, live.w, live.h);
+    var off = Math.max(Math.abs(pt.x - live.w / 2) / (live.w / 2), Math.abs(pt.y - live.h / 2) / (live.h / 2));
+    var since = Date.now() - live.lastReload;
+    if (since > 3000 && (off > 0.6 || (off > 0.3 && since > 8000))) recenterLive();
+  }
+
+  function onLiveError(error) {
+    if (!live.on) return;
+    if (error && error.code === 1) {
+      showToast("Location permission was turned off", 3600);
+      stopLive(false);
+    }
+  }
+
+  function recenterLive() {
+    if (!live.on || !live.last) return;
+    live.view = { lat: live.last.lat, lng: live.last.lng, zoom: live.view ? live.view.zoom : 17 };
+    live.lastReload = Date.now();
+    loadFrame(llUrl(live.last.lat, live.last.lng, live.view.zoom));
+    drawLive();
+  }
+
+  function stopLive(dropPin) {
+    if (!live.on) return;
+    live.on = false;
+    if (live.watchId) {
+      navigator.geolocation.clearWatch(live.watchId);
+      live.watchId = 0;
+    }
+    liveLayer.hidden = true;
+    liveBar.hidden = true;
+    liveBtn.classList.remove("live-on");
+    if (live.ctx) live.ctx.clearRect(0, 0, live.w, live.h);
+    if (dropPin && live.last) {
+      lastPlace = coordsOf(live.last);
+      lastLabel = "";
+      input.value = "My location";
+      clearBtn.hidden = false;
+      loadFrame(mapsUrl(lastPlace, live.view ? live.view.zoom : 17));
+    }
+    live.view = null;
+  }
+
+  liveBtn.addEventListener("click", function () {
+    if (live.on) { stopLive(true); return; }
+    startLive();
+  });
+  stopLiveBtn.addEventListener("click", function () { stopLive(true); });
+  recenterBtn.addEventListener("click", recenterLive);
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stopLive(false);
+  });
+  window.addEventListener("pagehide", function () { stopLive(false); });
+  window.addEventListener("resize", function () {
+    if (!live.on) return;
+    sizeCanvas();
+    drawLive();
+  });
+
+
+  /* ---------- navigation ---------- */
+
+  var OSRM = "https://router.project-osrm.org/route/v1/driving/";
+
+  function haversine(a, b) {
+    var R = 6371000;
+    var dLat = (b[0] - a[0]) * Math.PI / 180;
+    var dLng = (b[1] - a[1]) * Math.PI / 180;
+    var la1 = a[0] * Math.PI / 180;
+    var la2 = b[0] * Math.PI / 180;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(la1) * Math.cos(la2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
+  function fmtDist(m) {
+    if (!isFinite(m)) return "";
+    if (m < 20) return "now";
+    if (m < 1000) return Math.round(m / 10) * 10 + " m";
+    return (m / 1000).toFixed(m < 10000 ? 1 : 0) + " km";
+  }
+
+  function fmtTime(sec) {
+    var min = Math.round(sec / 60);
+    if (min < 1) return "under a minute";
+    if (min < 60) return min + " min";
+    var h = Math.floor(min / 60);
+    return h + " h " + (min % 60) + " min";
+  }
+
+  function turnText(step) {
+    var m = step.maneuver || {};
+    var type = m.type || "continue";
+    var mod = m.modifier || "";
+    var road = step.name ? " onto " + step.name : "";
+    if (type === "depart") return step.name ? "Head out on " + step.name : "Head out";
+    if (type === "arrive") return "Arrive at your destination";
+    if (type === "roundabout" || type === "rotary") {
+      var exit = m.exit ? "take exit " + m.exit : "take the exit";
+      return "At the roundabout " + exit + road;
+    }
+    if (type === "merge") return "Merge " + (mod || "") + road;
+    if (type === "fork") return "Keep " + (mod || "straight") + road;
+    if (type === "end of road") return "At the end of the road turn " + (mod || "left") + road;
+    if (type === "new name") return "Continue" + road;
+    if (type === "continue") return "Continue" + (mod && mod !== "straight" ? " " + mod : "") + road;
+    if (type === "turn") return "Turn " + (mod || "left") + road;
+    return (type.charAt(0).toUpperCase() + type.slice(1)) + (mod ? " " + mod : "") + road;
+  }
+
+  function arrowFor(step) {
+    var m = (step && step.maneuver) || {};
+    var mod = m.modifier || "";
+    if (m.type === "arrive") return "\u2691";
+    if (m.type === "roundabout" || m.type === "rotary") return "\u21ba";
+    if (mod.indexOf("sharp right") > -1) return "\u2932";
+    if (mod.indexOf("sharp left") > -1) return "\u2933";
+    if (mod.indexOf("right") > -1) return "\u2192";
+    if (mod.indexOf("left") > -1) return "\u2190";
+    if (mod.indexOf("uturn") > -1) return "\u21ba";
+    return "\u2191";
+  }
+
+  function geocodeName(name, done) {
+    var parts = String(name).trim().split(",");
+    if (parts.length === 2 && isFinite(parseFloat(parts[0])) && isFinite(parseFloat(parts[1]))) {
+      done(parseFloat(parts[0]), parseFloat(parts[1]), name);
+      return;
+    }
+    var key = "geo:" + name.toLowerCase();
+    if (cache[key]) { done(cache[key].lat, cache[key].lon, cache[key].label); return; }
+    fetch(NOMINATIM + "?format=jsonv2&limit=1&accept-language=en&q=" + enc(name),
+      { headers: { "Accept": "application/json" } })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (list) {
+        if (!Array.isArray(list) || !list.length) { done(null, null, null); return; }
+        var hit = list[0];
+        cache[key] = { lat: parseFloat(hit.lat), lon: parseFloat(hit.lon), label: hit.display_name };
+        done(parseFloat(hit.lat), parseFloat(hit.lon), hit.display_name);
+      })
+      .catch(function () { done(null, null, null); });
+  }
+
+  function fetchRoute(fromLat, fromLng, toLat, toLng, done, fail) {
+    var url = OSRM + fromLng + "," + fromLat + ";" + toLng + "," + toLat +
+      "?overview=full&geometries=geojson&steps=true&alternatives=false";
+    fetch(url, { headers: { "Accept": "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || data.code !== "Ok" || !data.routes || !data.routes.length) { fail(); return; }
+        done(data.routes[0]);
+      })
+      .catch(function () { fail(); });
+  }
+
+  function buildNav(route, startPos) {
+    var line = route.geometry.coordinates.map(function (c) { return [c[1], c[0]]; });
+    var cum = [0];
+    for (var i = 1; i < line.length; i++) cum.push(cum[i - 1] + haversine(line[i - 1], line[i]));
+    var steps = [];
+    var travelled = 0;
+    (route.legs || []).forEach(function (leg) {
+      (leg.steps || []).forEach(function (st) {
+        steps.push({
+          text: turnText(st),
+          arrow: arrowFor(st),
+          distance: st.distance || 0,
+          start: travelled,
+          end: travelled + (st.distance || 0)
+        });
+        travelled += st.distance || 0;
+      });
+    });
+    nav.coords = line;
+    nav.cum = cum;
+    nav.total = cum[cum.length - 1];
+    nav.steps = steps;
+    nav.remain = nav.total;
+    nav.duration = route.duration || 0;
+    nav.originalDuration = route.duration || 0;
+    nav.pos = startPos;
+    nav.on = true;
+    nav.view = { lat: startPos[0], lng: startPos[1], zoom: 16 };
+    nav.lastReload = Date.now();
+    navTop.hidden = false;
+    navBottom.hidden = false;
+    navRecenter.hidden = false;
+    document.querySelector(".top").style.display = "none";
+    document.querySelector(".fabs").style.display = "none";
+    live.last = { lat: startPos[0], lng: startPos[1], acc: 20 };
+    live.on = true;
+    live.view = nav.view;
+    liveLayer.hidden = false;
+    sizeCanvas();
+    loadFrame(llUrl(nav.view.lat, nav.view.lng, nav.view.zoom));
+    updateNav();
+    nav.watchId = navigator.geolocation.watchPosition(onNavPos, function () {}, {
+      enableHighAccuracy: true, timeout: 20000, maximumAge: 3000
+    });
+  }
+
+  function nearestOnRoute(lat, lng) {
+    var best = { index: 0, dist: Infinity, along: 0 };
+    for (var i = 0; i < nav.coords.length; i++) {
+      var d = haversine([lat, lng], nav.coords[i]);
+      if (d < best.dist) best = { index: i, dist: d, along: nav.cum[i] };
+    }
+    return best;
+  }
+
+  function updateNav() {
+    if (!nav.on) return;
+    var near = nearestOnRoute(nav.pos[0], nav.pos[1]);
+    var along = near.along;
+    var remain = Math.max(0, nav.total - along);
+    nav.remain = remain;
+    var next = null;
+    for (var i = 0; i < nav.steps.length; i++) {
+      var st = nav.steps[i];
+      if (st.end > along + 8 || st.text.indexOf("Arrive") === 0) { next = st; break; }
+    }
+    if (!next) next = nav.steps[nav.steps.length - 1];
+    nav.next = next;
+    navArrow.textContent = next.arrow;
+    navInstruction.textContent = next.text;
+    var toTurn = Math.max(0, next.end - along);
+    if (next.text.indexOf("Arrive") === 0) toTurn = remain;
+    navIn.textContent = toTurn < 20 ? "now" : "in " + fmtDist(toTurn);
+    var mins = nav.total > 0 ? (remain / nav.total) * nav.originalDuration : 0;
+    var arrive = new Date(Date.now() + mins * 1000);
+    navEtaBig.textContent = fmtTime(mins);
+    navRemain.textContent = fmtDist(remain) + " · arrive " +
+      String(arrive.getHours()).padStart(2, "0") + ":" + String(arrive.getMinutes()).padStart(2, "0");
+    drawLive();
+  }
+
+  function onNavPos(position) {
+    if (!nav.on) return;
+    var prev = nav.pos;
+    nav.pos = [position.coords.latitude, position.coords.longitude];
+    if (typeof position.coords.heading === "number" && !isNaN(position.coords.heading)) {
+      nav.heading = position.coords.heading * Math.PI / 180;
+    } else if (prev) {
+      var dLng = (nav.pos[1] - prev[1]) * Math.PI / 180;
+      var la1 = prev[0] * Math.PI / 180;
+      var la2 = nav.pos[0] * Math.PI / 180;
+      var y = Math.sin(dLng) * Math.cos(la2);
+      var x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dLng);
+      if (Math.abs(nav.pos[0] - prev[0]) + Math.abs(nav.pos[1] - prev[1]) > 0.00005) {
+        nav.heading = Math.atan2(y, x);
+      }
+    }
+    if (nav.heading !== null) navCompass.style.transform = "rotate(" + (nav.heading * 180 / Math.PI) + "deg)";
+    live.last = { lat: nav.pos[0], lng: nav.pos[1], acc: position.coords.accuracy || 20 };
+    live.view = nav.view;
+    updateNav();
+    var pt = projectToScreen(nav.pos[0], nav.pos[1], nav.view, live.w, live.h);
+    var off = Math.max(Math.abs(pt.x - live.w / 2) / (live.w / 2), Math.abs(pt.y - live.h / 2) / (live.h / 2));
+    var since = Date.now() - nav.lastReload;
+    if (since > 8000 && off > 0.3) {
+      nav.view = { lat: nav.pos[0], lng: nav.pos[1], zoom: nav.view.zoom };
+      nav.lastReload = Date.now();
+      loadFrame(llUrl(nav.view.lat, nav.view.lng, nav.view.zoom));
+    }
+  }
+
+  function drawRoute(ctx) {
+    if (!nav.on || !nav.coords.length) return;
+    var w = live.w, h = live.h, view = nav.view;
+    var near = nearestOnRoute(nav.pos[0], nav.pos[1]);
+    var passed = [];
+    var ahead = [];
+    var i;
+    for (i = 0; i <= near.index; i++) passed.push(nav.coords[i]);
+    for (i = near.index; i < nav.coords.length; i++) ahead.push(nav.coords[i]);
+    function stroke(points, color, width) {
+      if (points.length < 2) return;
+      ctx.beginPath();
+      for (var k = 0; k < points.length; k++) {
+        var pt = projectToScreen(points[k][0], points[k][1], view, w, h);
+        if (k === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+    stroke(ahead, "rgba(255,255,255,0.95)", 12);
+    stroke(ahead, "#1a73e8", 7);
+    stroke(passed, "rgba(95,99,104,0.5)", 7);
+    var end = nav.coords[nav.coords.length - 1];
+    var ep = projectToScreen(end[0], end[1], view, w, h);
+    if (ep.x > -40 && ep.x < w + 40 && ep.y > -40 && ep.y < h + 40) {
+      ctx.beginPath();
+      ctx.arc(ep.x, ep.y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "#ea4335";
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  function startNavigation() {
+    var to = toInput.value.trim() || lastLabel || "";
+    if (!to) { showToast("Add a destination first"); toInput.focus(); return; }
+    hereDir.disabled = true;
+    resolveFrom(function (from) {
+      if (!from) {
+        hereDir.disabled = false;
+        showToast("Add a starting point or allow location access", 3600);
+        fromInput.focus();
+        return;
+      }
+      geocodeName(from, function (fromLat, fromLng) {
+        if (fromLat === null) {
+          hereDir.disabled = false;
+          showToast("Could not find that starting point", 3200);
+          return;
+        }
+        geocodeName(to, function (toLat, toLng) {
+        if (toLat === null) {
+          hereDir.disabled = false;
+          showToast("Could not find that destination", 3200);
+          return;
+        }
+        fetchRoute(fromLat, fromLng, toLat, toLng, function (route) {
+          hereDir.disabled = false;
+          closeSheetFn();
+          closePanel();
+          buildNav(route, [fromLat, fromLng]);
+          showToast("Navigation started");
+        }, function () {
+          hereDir.disabled = false;
+          showToast("Routing service is busy. Try again in a moment.", 3600);
+        });
+        });
+      });
+    });
+  }
+
+  function stopNav() {
+    if (!nav.on) return;
+    nav.on = false;
+    if (nav.watchId) { navigator.geolocation.clearWatch(nav.watchId); nav.watchId = 0; }
+    navTop.hidden = true;
+    navBottom.hidden = true;
+    navRecenter.hidden = true;
+    document.querySelector(".top").style.display = "";
+    document.querySelector(".fabs").style.display = "";
+    live.on = false;
+    liveLayer.hidden = true;
+    if (live.ctx) live.ctx.clearRect(0, 0, live.w, live.h);
+  }
+
+  navRecenter.addEventListener("click", function () {
+    if (!nav.on || !nav.pos) return;
+    nav.view = { lat: nav.pos[0], lng: nav.pos[1], zoom: nav.view.zoom };
+    nav.lastReload = Date.now();
+    loadFrame(llUrl(nav.view.lat, nav.view.lng, nav.view.zoom));
+    updateNav();
+  });
+
+  endNav.addEventListener("click", function () {
+    stopNav();
+    showToast("Navigation ended");
+  });
+
   function openSheet() {
     closePanel();
     sheet.classList.add("open");
@@ -489,6 +1077,7 @@
   function resolveFrom(callback) {
     var typed = fromInput.value.trim();
     if (typed) { callback(typed); return; }
+    if (live.on && live.last) { callback(coordsOf(live.last)); return; }
     if (!navigator.geolocation) { callback(""); return; }
     navigator.geolocation.getCurrentPosition(function (position) {
       callback(position.coords.latitude.toFixed(6) + "," + position.coords.longitude.toFixed(6));
@@ -521,22 +1110,7 @@
     });
   });
 
-  hereDir.addEventListener("click", function () {
-    var to = destination();
-    if (!to) return;
-    hereDir.disabled = true;
-    resolveFrom(function (from) {
-      hereDir.disabled = false;
-      if (!from) {
-        showToast("Add a starting point or allow location access", 3600);
-        fromInput.focus();
-        return;
-      }
-      closeSheetFn();
-      loadFrame(embedDirUrl(from, to, mode));
-      showToast("Loading the route on this map");
-    });
-  });
+  hereDir.addEventListener("click", startNavigation);
 
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape") { closeSheetFn(); closePanel(); }
