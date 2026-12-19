@@ -397,6 +397,14 @@
   var lastLabel = "";
   var frameLoaded = false;
   var boot = document.getElementById("boot");
+  function dropBoot(delay) {
+    if (!boot || !boot.parentNode) return;
+    setTimeout(function () {
+      boot.classList.add("gone");
+      setTimeout(function () { if (boot.parentNode) boot.parentNode.removeChild(boot); }, 450);
+    }, delay || 0);
+  }
+  dropBoot(3200);
   var toastTimer = 0;
   var slowTimer = 0;
   var debounceTimer = 0;
@@ -715,7 +723,7 @@
   });
 
   frame.addEventListener("load", function () {
-    if (boot) { boot.classList.add("gone"); setTimeout(function () { if (boot.parentNode) boot.parentNode.removeChild(boot); }, 500); }
+    dropBoot(0);
     frameLoaded = true;
     notice.classList.remove("show");
     clearTimeout(slowTimer);
