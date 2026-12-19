@@ -214,7 +214,7 @@
   }
 
   function embedDirUrl(from, to, travelMode) {
-    return "https://www.google.com/maps?saddr=" + enc(from || "My location") +
+    return "https://www.google.com/maps?saddr=" + enc(from) +
       "&daddr=" + enc(to) + "&dirflg=" + travelMode + "&output=embed";
   }
 
@@ -511,6 +511,11 @@
     goDir.disabled = true;
     resolveFrom(function (from) {
       goDir.disabled = false;
+      if (!from) {
+        showToast("Add a starting point or allow location access", 3600);
+        fromInput.focus();
+        return;
+      }
       window.open(dirUrl(from, to, mode), "_blank", "noopener");
       showToast("Opening directions in Google Maps");
     });
@@ -522,6 +527,11 @@
     hereDir.disabled = true;
     resolveFrom(function (from) {
       hereDir.disabled = false;
+      if (!from) {
+        showToast("Add a starting point or allow location access", 3600);
+        fromInput.focus();
+        return;
+      }
       closeSheetFn();
       loadFrame(embedDirUrl(from, to, mode));
       showToast("Loading the route on this map");
