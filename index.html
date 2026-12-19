@@ -1981,6 +1981,16 @@
       if (first) {
         live.view = { lat: data.lat, lng: data.lng, zoom: 16 };
         loadFrame(llUrl(data.lat, data.lng, 16));
+        share.lastMove = Date.now();
+      } else {
+        var wp = projectToScreen(data.lat, data.lng, live.view, live.w, live.h);
+        var offW = Math.max(Math.abs(wp.x - live.w / 2) / (live.w / 2), Math.abs(wp.y - live.h / 2) / (live.h / 2));
+        var sinceW = Date.now() - (share.lastMove || 0);
+        if (offW > 0.55 && (sinceW > 5000 || offW > 1.2)) {
+          live.view = { lat: data.lat, lng: data.lng, zoom: live.view.zoom };
+          share.lastMove = Date.now();
+          loadFrame(llUrl(data.lat, data.lng, live.view.zoom));
+        }
       }
       drawLive();
     };
