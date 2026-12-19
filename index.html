@@ -187,7 +187,7 @@
     padding: 8px 11px; border-radius: 9px; }
   .saved-item .del { font: inherit; font-size: 15px; border: 0; background: none; color: #80868b; padding: 6px 8px; }
   .saved-empty { padding: 14px 4px; color: #5f6368; font-size: 14px; }
-  .share-bar { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 104px);
+  .share-bar { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 152px);
     z-index: 13; background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(60,64,67,.3);
     padding: 10px 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #202124; }
   .share-bar .link { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -960,6 +960,7 @@
     liveLayer.hidden = true;
     liveBar.hidden = true;
     speedo.hidden = true;
+    if (share.timer) stopSharing();
     liveBtn.classList.remove("live-on");
     if (live.ctx) live.ctx.clearRect(0, 0, live.w, live.h);
     if (dropPin && live.last) {
@@ -1916,6 +1917,7 @@
     }
     if (!share.id) share.id = shareId();
     shareBar.hidden = false;
+    document.querySelector(".fabs").style.display = "none";
     shareLink.textContent = shareUrl(share.id);
     postPosition();
     clearInterval(share.timer);
@@ -1923,18 +1925,19 @@
     showToast("Link kisi ko bhejo, wo live dot dekhega", 3200);
   }
 
-  function stopShare() {
+  function stopSharing() {
     clearInterval(share.timer);
     share.timer = 0;
     shareBar.hidden = true;
+    if (!nav.on) document.querySelector(".fabs").style.display = "";
     showToast("Sharing band", 2000);
   }
 
   shareBtn.addEventListener("click", function () {
-    if (share.timer) { stopShare(); return; }
+    if (share.timer) { stopSharing(); return; }
     startShare();
   });
-  stopShare.addEventListener("click", stopShare);
+  stopShare.addEventListener("click", stopSharing);
   waShare.addEventListener("click", function () {
     var text = "Meri live location: " + shareLink.textContent;
     if (navigator.share) {
@@ -1984,7 +1987,7 @@
     ws.onclose = function () { if (share.watch) watchText.textContent = "connection band ho gaya"; };
   }
 
-  function stopWatch() {
+  function stopWatching() {
     share.watch = false;
     share.other = null;
     if (share.ws) { try { share.ws.close(); } catch (e) {} share.ws = null; }
@@ -1993,7 +1996,7 @@
     drawLive();
   }
 
-  stopWatch.addEventListener("click", stopWatch);
+  stopWatch.addEventListener("click", stopWatching);
 
   var hashMatch = /#s=([a-z0-9]{4,24})/i.exec(location.hash || "");
   if (hashMatch) watchShare(hashMatch[1].toLowerCase());
