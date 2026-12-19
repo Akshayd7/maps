@@ -203,6 +203,15 @@
   .watch-bar button { font: inherit; font-size: 13px; border: 0; background: rgba(255,255,255,.16); color: #fff;
     padding: 8px 10px; border-radius: 9px; }
   .recent-head { padding: 10px 14px 4px; font-size: 12px; color: #5f6368; }
+  .geo-bar { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 24px);
+    z-index: 16; background: #fff; border-radius: 14px; box-shadow: 0 2px 12px rgba(60,64,67,.35);
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: #202124; }
+  .geo-bar b { display: block; font-weight: 500; }
+  .geo-bar small { display: block; color: #5f6368; font-size: 12.5px; margin-top: 3px; line-height: 1.35; }
+  .geo-bar .row2 { display: flex; gap: 8px; }
+  .geo-bar button { flex: 1; font: inherit; font-size: 13px; border: 0; padding: 10px 12px; border-radius: 10px;
+    background: #f1f3f4; color: #202124; }
+  .geo-bar button.pri { background: #1a73e8; color: #fff; }
   .boot { position: fixed; inset: 0; z-index: 40; background: #eef1f5; display: flex; align-items: center;
     justify-content: center; flex-direction: column; gap: 14px; color: #5f6368; font-size: 14px;
     transition: opacity .35s ease; }
@@ -345,6 +354,14 @@
   <button id="stopWatch" type="button">Band</button>
 </div>
 
+<div class="geo-bar" id="geoBar" hidden>
+  <div><b id="geoTitle">Location nahi mil rahi</b><small id="geoSub"></small></div>
+  <div class="row2">
+    <button class="pri" id="geoRetry" type="button">Dobara try karo</button>
+    <button id="geoPick" type="button">Map pe set karo</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -367,6 +384,8 @@
   var stopLiveBtn = document.getElementById("stopLive");
 
   var live = { on: false, watchId: 0, view: null, last: null, lastReload: 0, ctx: null, w: 0, h: 0, dot: null };
+  var manualLoc = null;
+  var pickMode = false;
   var navTop = document.getElementById("navTop");
   var navBottom = document.getElementById("navBottom");
   var navArrow = document.getElementById("navArrow");
@@ -452,6 +471,11 @@
   var watchBar = document.getElementById("watchBar");
   var watchText = document.getElementById("watchText");
   var stopWatch = document.getElementById("stopWatch");
+  var geoBar = document.getElementById("geoBar");
+  var geoTitle = document.getElementById("geoTitle");
+  var geoSub = document.getElementById("geoSub");
+  var geoRetry = document.getElementById("geoRetry");
+  var geoPick = document.getElementById("geoPick");
 
   function enc(value) { return encodeURIComponent(String(value).trim()); }
 
@@ -744,8 +768,9 @@
       return;
     }
     locBtn.classList.add("busy");
-    navigator.geolocation.getCurrentPosition(function (position) {
+    quickFix(function (position) {
       locBtn.classList.remove("busy");
+      manualLoc = { lat: position.coords.latitude, lng: position.coords.longitude };
       var coords = position.coords.latitude.toFixed(6) + "," + position.coords.longitude.toFixed(6);
       lastPlace = coords;
       lastLabel = "";
@@ -755,13 +780,9 @@
       loadFrame(mapsUrl(coords, 16));
       noticeLink.href = "https://www.google.com/maps?q=" + enc(coords);
       showToast("Showing your location");
-    }, function (error) {
+    }, function () {
       locBtn.classList.remove("busy");
-      var reason = (error && error.code === 1)
-        ? "Location permission is blocked. Allow it for this site in the browser settings."
-        : "Could not get your location. Try again.";
-      showToast(reason, 4200);
-    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    });
   });
 
 
@@ -862,15 +883,12 @@
       return;
     }
     liveBtn.classList.add("busy");
-    navigator.geolocation.getCurrentPosition(function (position) {
+    quickFix(function (position) {
       liveBtn.classList.remove("busy");
       beginLive(position);
-    }, function (error) {
+    }, function () {
       liveBtn.classList.remove("busy");
-      showToast((error && error.code === 1)
-        ? "Location permission is blocked. Allow it for this site in the browser settings."
-        : "Could not start live location. Try again.", 4200);
-    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    });
   }
 
   function beginLive(position) {
@@ -917,8 +935,9 @@
 
   function onLiveError(error) {
     if (!live.on) return;
+    showGeoBar(error);
     if (error && error.code === 1) {
-      showToast("Location permission was turned off", 3600);
+      showToast("Location permission band ho gayi", 3200);
       stopLive(false);
     }
   }
@@ -1122,7 +1141,7 @@
     sizeCanvas();
     loadFrame(llUrl(nav.view.lat, nav.view.lng, nav.view.zoom));
     updateNav();
-    nav.watchId = navigator.geolocation.watchPosition(onNavPos, function () {}, {
+    nav.watchId = navigator.geolocation.watchPosition(onNavPos, function (error) { showGeoBar(error); }, {
       enableHighAccuracy: true, timeout: 20000, maximumAge: 3000
     });
   }
@@ -1333,6 +1352,7 @@
   function resolveFrom(callback) {
     var typed = fromInput.value.trim();
     if (typed) { callback(typed); return; }
+    if (manualLoc) { callback(Number(manualLoc.lat).toFixed(6) + "," + Number(manualLoc.lng).toFixed(6)); return; }
     if (live.on && live.last) { callback(coordsOf(live.last)); return; }
     if (!navigator.geolocation) { callback(""); return; }
     navigator.geolocation.getCurrentPosition(function (position) {
@@ -1566,6 +1586,13 @@
   });
 
   measureTap.addEventListener("click", function (event) {
+    if (pickMode) {
+      var picked = unproject(event.clientX, event.clientY, curView, window.innerWidth, window.innerHeight);
+      pickMode = false;
+      measureTap.hidden = true;
+      setManualLocation(picked[0], picked[1]);
+      return;
+    }
     if (!measure.on) return;
     var p = unproject(event.clientX, event.clientY, curView, window.innerWidth, window.innerHeight);
     measure.pts.push(p);
@@ -1747,6 +1774,110 @@
     showToast("Route chuno", 2200);
   }
 
+
+
+  /* ---------- geolocation: clear errors + manual fallback ---------- */
+
+  function geoReason(error) {
+    var code = error && error.code;
+    if (code === 1) {
+      return {
+        title: "Location permission band he",
+        sub: "Chrome me is site ke liye Allow karo: address bar ke lock icon > Permissions > Location > Allow. Phir 'Dobara try karo' dabao."
+      };
+    }
+    if (code === 2) {
+      return {
+        title: "GPS / signal nahi mil raha",
+        sub: "Phone ka Location (GPS) on karo, ya khuli jagah pe try karo. WiFi/mobile data on ho to bhi madad milti he."
+      };
+    }
+    if (code === 3) {
+      return {
+        title: "Location timeout ho gaya",
+        sub: "Signal kam he. 'Dobara try karo' dabao, ya map pe apni jagah set kar lo."
+      };
+    }
+    return { title: "Location nahi mil rahi", sub: "Map pe apni jagah set kar sakte ho, ya dobara try karo." };
+  }
+
+  function showGeoBar(error) {
+    var info = geoReason(error);
+    geoTitle.textContent = info.title;
+    geoSub.textContent = info.sub;
+    geoBar.hidden = false;
+  }
+
+  function hideGeoBar() { geoBar.hidden = true; }
+
+  function quickFix(onOk, onFail) {
+    if (!window.isSecureContext) {
+      showGeoBar({ code: 1 });
+      geoTitle.textContent = "Location sirf https pe chalti he";
+      geoSub.textContent = "Ye page https pe kholo (ya app me kholo), tab location permission milti he.";
+      if (onFail) onFail({ code: 1 });
+      return;
+    }
+    if (!navigator.geolocation) {
+      showGeoBar({ code: 2 });
+      geoTitle.textContent = "Is browser me location support nahi he";
+      geoSub.textContent = "Chrome (Android) me kholo, ya map pe apni jagah set kar lo.";
+      if (onFail) onFail({ code: 2 });
+      return;
+    }
+    var done = false;
+    var firstError = null;
+    function attempt(opts, next) {
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        if (done) return;
+        done = true;
+        hideGeoBar();
+        onOk(pos);
+      }, function (err) {
+        if (done) return;
+        if (!firstError) firstError = err;
+        if (next) { next(); return; }
+        done = true;
+        showGeoBar(firstError);
+        if (onFail) onFail(firstError);
+      }, opts);
+    }
+    attempt({ enableHighAccuracy: true, timeout: 9000, maximumAge: 30000 }, function () {
+      attempt({ enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }, null);
+    });
+  }
+
+  function setManualLocation(lat, lng) {
+    manualLoc = { lat: lat, lng: lng };
+    lastLat = lat;
+    lastLng = lng;
+    lastPlace = Number(lat).toFixed(6) + "," + Number(lng).toFixed(6);
+    lastLabel = "Meri location (set ki hui)";
+    input.value = "Meri location";
+    clearBtn.hidden = false;
+    hideGeoBar();
+    loadFrame(mapsUrl(lastPlace, 16));
+    showToast("Aapki jagah set ho gayi", 2400);
+  }
+
+  function startPickMode() {
+    pickMode = true;
+    measureTap.hidden = false;
+    geoBar.hidden = true;
+    showToast("Map pe apni jagah pe tap karo", 3200);
+  }
+
+  geoRetry.addEventListener("click", function () {
+    hideGeoBar();
+    quickFix(function (pos) {
+      var lat = pos.coords.latitude;
+      var lng = pos.coords.longitude;
+      setManualLocation(lat, lng);
+      if (!live.on) startLive();
+    }, function () {});
+  });
+
+  geoPick.addEventListener("click", startPickMode);
 
   /* ---------- live location sharing (Cloudflare relay) ---------- */
 
