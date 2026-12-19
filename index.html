@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Map Explorer</title>
+<meta name="theme-color" content="#ffffff" />
+<meta name="description" content="Search any place by name, find your location and get directions on Google Maps." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%231a73e8' d='M32 4C21 4 12 13 12 24c0 14 20 36 20 36s20-22 20-36C52 13 43 4 32 4z'/%3E%3Ccircle cx='32' cy='24' r='8' fill='%23ffffff'/%3E%3C/svg%3E" />
+<style>
+  :root{
+    --blue:#1a73e8;
+    --blue-dark:#1557b0;
+    --ink:#202124;
+    --muted:#5f6368;
+    --line:#dadce0;
+    --bg:#ffffff;
+    --shadow:0 2px 8px rgba(60,64,67,.28);
+    --shadow-lg:0 -6px 24px rgba(60,64,67,.22);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#e8eaed;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-text-size-adjust:100%}
+  #gmap{position:fixed;inset:0;width:100%;height:100%;border:0;background:#e8eaed;z-index:0}
+
+  .top{position:fixed;top:0;left:0;right:0;z-index:10;
+    padding:calc(env(safe-area-inset-top) + 10px) 12px 0;pointer-events:none}
+  .search{pointer-events:auto;display:flex;align-items:center;gap:6px;height:50px;
+    background:var(--bg);border-radius:26px;padding:0 6px 0 14px;box-shadow:var(--shadow)}
+  .search .ico{width:22px;height:22px;fill:var(--muted);flex:none}
+  .search input{flex:1;min-width:0;border:0;outline:0;background:transparent;
+    font-size:16px;line-height:50px;color:var(--ink)}
+  .search input::placeholder{color:var(--muted)}
+  .search input::-webkit-search-cancel-button{display:none}
+  .icon-btn{flex:none;display:grid;place-items:center;width:40px;height:40px;border:0;touch-action:manipulation;
+    background:transparent;border-radius:50%;color:var(--muted);font-size:20px;line-height:1;cursor:pointer}
+  .icon-btn:active{background:#f1f3f4}
+
+  .panel{pointer-events:auto;margin-top:8px;background:#fff;border-radius:14px;
+    box-shadow:var(--shadow);overflow:hidden;display:none;max-height:52vh;overflow-y:auto;
+    -webkit-overflow-scrolling:touch}
+  .panel.show{display:block}
+  .row{display:flex;align-items:flex-start;gap:12px;width:100%;border:0;background:#fff;
+    text-align:left;padding:12px 14px;cursor:pointer;border-bottom:1px solid #f1f3f4;font:inherit;color:inherit}
+  .row:last-child{border-bottom:0}
+  .row:active{background:#f8f9fa}
+  .row .pin{flex:none;width:20px;height:20px;fill:var(--muted);margin-top:2px}
+  .row .txt{min-width:0;flex:1}
+  .row .title{display:block;font-size:15px;font-weight:600;line-height:1.25;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .sub{display:block;font-size:13px;color:var(--muted);line-height:1.3;margin-top:2px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .sub.wrap{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .panel .attr{font-size:11px;color:#80868b;padding:8px 14px;background:#fafafa;text-align:right}
+  .panel .empty{font-size:14px;color:var(--muted);padding:14px}
+
+  .fabs{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 112px);
+    display:flex;flex-direction:column;gap:12px;z-index:10}
+  .fab{display:grid;place-items:center;width:52px;height:52px;border:0;border-radius:50%;touch-action:manipulation;
+    background:#fff;box-shadow:var(--shadow);cursor:pointer;color:var(--ink)}
+  .fab svg{width:24px;height:24px;fill:currentColor}
+  .fab:active{background:#f1f3f4}
+  .fab.busy svg{animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;
+    border-radius:20px 20px 0 0;box-shadow:var(--shadow-lg);
+    padding:8px 16px calc(16px + env(safe-area-inset-bottom));
+    transform:translateY(115%);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+  .sheet.open{transform:translateY(0)}
+  .grab{width:36px;height:4px;border-radius:2px;background:#dadce0;margin:4px auto 10px}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+  .sheet-head h2{margin:0;font-size:17px;font-weight:600}
+  .field{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;
+    padding:0 12px;height:50px;margin:8px 0}
+  .field input{flex:1;min-width:0;border:0;outline:0;font-size:16px;background:transparent;color:var(--ink)}
+  .field input::placeholder{color:var(--muted)}
+  .dot{width:11px;height:11px;border-radius:50%;flex:none}
+  .dot.start{background:#34a853;box-shadow:0 0 0 3px #e6f4ea}
+  .dot.end{background:#ea4335;box-shadow:0 0 0 3px #fce8e6}
+  .modes{display:flex;gap:8px;margin:12px 0 14px}
+  .mode{flex:1;height:40px;touch-action:manipulation;border:1px solid var(--line);border-radius:20px;background:#fff;
+    font-size:14px;color:var(--muted);cursor:pointer;font-family:inherit}
+  .mode.active{border-color:var(--blue);color:var(--blue);background:#e8f0fe;font-weight:600}
+  .primary,.secondary{display:block;width:100%;height:50px;border-radius:12px;font-size:16px;
+    font-weight:600;cursor:pointer;border:0;font-family:inherit}
+  .primary{background:var(--blue);color:#fff}
+  .primary:active{background:var(--blue-dark)}
+  .secondary{margin-top:10px;background:#f1f3f4;color:var(--ink)}
+  .secondary:active{background:#e8eaed}
+  .primary[disabled],.secondary[disabled]{opacity:.6}
+
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 88px);
+    transform:translate(-50%,12px);z-index:30;max-width:86vw;
+    background:#323232;color:#fff;font-size:14px;line-height:1.35;padding:12px 16px;border-radius:10px;
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  .notice{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 70px);z-index:9;
+    display:none;align-items:center;gap:10px;background:#fff;border-radius:12px;
+    padding:12px 14px;box-shadow:var(--shadow);font-size:14px;color:var(--ink)}
+  .notice.show{display:flex}
+  .notice a{color:var(--blue);font-weight:600;text-decoration:none;white-space:nowrap}
+  .notice span{flex:1;min-width:0}
+</style>
+</head>
+<body>
+
+<iframe id="gmap" title="Google Map" allowfullscreen
+        referrerpolicy="no-referrer-when-downgrade"
+        src="https://www.google.com/maps?q=India&z=4&hl=en&output=embed"></iframe>
+
+<div class="top">
+  <form class="search" id="searchForm" role="search" autocomplete="off" action="#">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"/></svg>
+    <input id="q" name="q" type="search" placeholder="Search a place by name"
+           enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" />
+    <button class="icon-btn" id="clearBtn" type="button" aria-label="Clear search" hidden>&#10005;</button>
+  </form>
+  <div class="panel" id="panel" role="listbox" aria-label="Search results"></div>
+</div>
+
+<div class="fabs">
+  <button class="fab" id="locBtn" type="button" aria-label="My location" title="My location">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3A8.99 8.99 0 0 0 13 3.06V1h-2v2.06A8.99 8.99 0 0 0 3.06 11H1v2h2.06A8.99 8.99 0 0 0 11 20.94V23h2v-2.06A8.99 8.99 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>
+  </button>
+  <button class="fab" id="dirBtn" type="button" aria-label="Directions" title="Directions">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.71 11.29l-9-9a1 1 0 0 0-1.42 0l-9 9a1 1 0 0 0 0 1.42l9 9a1 1 0 0 0 1.42 0l9-9a1 1 0 0 0 0-1.42zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg>
+  </button>
+</div>
+
+<div class="notice" id="notice">
+  <span id="noticeText">Map is taking long to load.</span>
+  <a id="noticeLink" href="https://www.google.com/maps" target="_blank" rel="noopener">Open Maps</a>
+</div>
+
+<section class="sheet" id="dirSheet" aria-hidden="true">
+  <div class="grab"></div>
+  <div class="sheet-head">
+    <h2>Directions</h2>
+    <button class="icon-btn" id="closeSheet" type="button" aria-label="Close directions">&#10005;</button>
+  </div>
+  <div class="field">
+    <span class="dot start"></span>
+    <input id="from" type="text" placeholder="From (my location)" autocapitalize="off" spellcheck="false" />
+  </div>
+  <div class="field">
+    <span class="dot end"></span>
+    <input id="to" type="text" placeholder="To" autocapitalize="off" spellcheck="false" />
+  </div>
+  <div class="modes" role="group" aria-label="Travel mode">
+    <button class="mode active" type="button" data-mode="d">Car</button>
+    <button class="mode" type="button" data-mode="w">Walk</button>
+    <button class="mode" type="button" data-mode="b">Bike</button>
+  </div>
+  <button class="primary" id="goDir" type="button">Open in Google Maps</button>
+  <button class="secondary" id="hereDir" type="button">Show route on this map</button>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var frame = document.getElementById("gmap");
+  var form = document.getElementById("searchForm");
+  var input = document.getElementById("q");
+  var clearBtn = document.getElementById("clearBtn");
+  var panel = document.getElementById("panel");
+  var locBtn = document.getElementById("locBtn");
+  var dirBtn = document.getElementById("dirBtn");
+  var sheet = document.getElementById("dirSheet");
+  var closeSheet = document.getElementById("closeSheet");
+  var fromInput = document.getElementById("from");
+  var toInput = document.getElementById("to");
+  var goDir = document.getElementById("goDir");
+  var hereDir = document.getElementById("hereDir");
+  var toastEl = document.getElementById("toast");
+  var notice = document.getElementById("notice");
+  var noticeText = document.getElementById("noticeText");
+  var noticeLink = document.getElementById("noticeLink");
+
+  var NOMINATIM = "https://nominatim.openstreetmap.org/search";
+  var mode = "d";
+  var lastPlace = "";
+  var lastLabel = "";
+  var frameLoaded = false;
+  var toastTimer = 0;
+  var slowTimer = 0;
+  var debounceTimer = 0;
+  var requestSeq = 0;
+  var lastRequestAt = 0;
+  var cache = {};
+  var controller = null;
+
+  function enc(value) { return encodeURIComponent(String(value).trim()); }
+
+  function mapsUrl(query, zoom) {
+    return "https://www.google.com/maps?q=" + enc(query) + "&z=" + (zoom || 14) + "&hl=en&output=embed";
+  }
+
+  function googleSearchUrl(query) {
+    return "https://www.google.com/maps/search/?api=1&query=" + enc(query);
+  }
+
+  function dirUrl(from, to, travelMode) {
+    var url = "https://www.google.com/maps/dir/?api=1&destination=" + enc(to);
+    if (from) url += "&origin=" + enc(from);
+    url += "&travelmode=" + (travelMode === "w" ? "walking" : travelMode === "b" ? "bicycling" : "driving");
+    return url;
+  }
+
+  function embedDirUrl(from, to, travelMode) {
+    return "https://www.google.com/maps?saddr=" + enc(from || "My location") +
+      "&daddr=" + enc(to) + "&dirflg=" + travelMode + "&output=embed";
+  }
+
+  function showToast(message, ms) {
+    toastEl.textContent = message;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, ms || 2600);
+  }
+
+  function loadFrame(url) {
+    frameLoaded = false;
+    clearTimeout(slowTimer);
+    notice.classList.remove("show");
+    frame.src = url;
+    slowTimer = setTimeout(function () {
+      if (!frameLoaded) {
+        noticeText.textContent = "Google Maps is slow to load here.";
+        notice.classList.add("show");
+      }
+    }, 9000);
+  }
+
+  function showPlaceAt(lat, lon, zoom, label) {
+    var coords = Number(lat).toFixed(6) + "," + Number(lon).toFixed(6);
+    lastPlace = coords;
+    lastLabel = label || coords;
+    input.value = label || coords;
+    clearBtn.hidden = false;
+    closePanel();
+    input.blur();
+    loadFrame(mapsUrl(coords, zoom || 15));
+    noticeLink.href = googleSearchUrl(lastLabel);
+  }
+
+  function showPlace(query, zoom, label) {
+    var q = String(query || "").trim();
+    if (!q) return;
+    lastPlace = q;
+    lastLabel = label || q;
+    input.value = label || q;
+    clearBtn.hidden = false;
+    closePanel();
+    input.blur();
+    loadFrame(mapsUrl(q, zoom || 14));
+    noticeLink.href = googleSearchUrl(q);
+  }
+
+  function closePanel() {
+    panel.classList.remove("show");
+    panel.textContent = "";
+  }
+
+  function row(iconPath, title, subtitle, onPick, wrap) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "row";
+    btn.setAttribute("role", "option");
+
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "pin");
+    svg.setAttribute("aria-hidden", "true");
+    var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", iconPath);
+    svg.appendChild(path);
+
+    var txt = document.createElement("span");
+    txt.className = "txt";
+    var t = document.createElement("span");
+    t.className = "title";
+    t.textContent = title;
+    txt.appendChild(t);
+    if (subtitle) {
+      var s = document.createElement("span");
+      s.className = wrap ? "sub wrap" : "sub";
+      s.textContent = subtitle;
+      txt.appendChild(s);
+    }
+
+    btn.appendChild(svg);
+    btn.appendChild(txt);
+    btn.addEventListener("click", onPick);
+    panel.appendChild(btn);
+  }
+
+  var PIN = "M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z";
+  var GLOBE = "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 6h-2.95a15.7 15.7 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14A7.9 7.9 0 0 1 4 12c0-.69.1-1.36.26-2h3.38a16.5 16.5 0 0 0 0 4H4.26zm.81 2h2.95c.32 1.25.78 2.45 1.38 3.56A8.03 8.03 0 0 1 5.07 16zm2.95-8H5.07a8.03 8.03 0 0 1 4.33-3.56A15.7 15.7 0 0 0 8.02 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66a14.6 14.6 0 0 1 0-4h4.68a14.6 14.6 0 0 1 0 4zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14a16.5 16.5 0 0 0 0-4h3.38c.16.64.26 1.31.26 2 0 .69-.1 1.36-.26 2h-3.38z";
+
+  function addAttribution() {
+    var attr = document.createElement("div");
+    attr.className = "attr";
+    attr.textContent = "Suggestions \u00a9 OpenStreetMap contributors";
+    panel.appendChild(attr);
+  }
+
+  function splitName(displayName) {
+    var parts = String(displayName || "").split(",");
+    var title = (parts[0] || "").trim();
+    var rest = parts.slice(1).join(",").trim();
+    return { title: title, rest: rest };
+  }
+
+  function renderResults(list, query) {
+    panel.textContent = "";
+    if (!list.length) {
+      row(GLOBE, "Search Google for \u201c" + query + "\u201d", "No matching place list here \u2013 Google will resolve the name", function () {
+        showPlace(query, 14, query);
+      }, true);
+      panel.classList.add("show");
+      return;
+    }
+    list.slice(0, 6).forEach(function (item) {
+      var split = splitName(item.display_name);
+      var title = (item.name && item.name.trim()) || split.title;
+      var kind = String(item.addresstype || item.type || "");
+      var zoom = 17;
+      if (/^(country)$/.test(kind)) zoom = 5;
+      else if (/^(state|region)$/.test(kind)) zoom = 7;
+      else if (/^(state_district|county|district)$/.test(kind)) zoom = 9;
+      else if (/^(city|town|municipality)$/.test(kind)) zoom = 13;
+      else if (/^(village|hamlet|suburb|neighbourhood|city_district|quarter)$/.test(kind)) zoom = 15;
+      else if (/^(road|street|residential|pedestrian)$/.test(kind)) zoom = 16;
+      else if (/^(postcode)$/.test(kind)) zoom = 13;
+      row(PIN, title, split.rest || item.type, function () {
+        showPlaceAt(item.lat, item.lon, zoom, title);
+      }, true);
+    });
+    addAttribution();
+    panel.classList.add("show");
+  }
+
+  function fetchPlaces(query) {
+    var key = query.toLowerCase();
+    if (cache[key]) {
+      renderResults(cache[key], query);
+      return;
+    }
+    var seq = ++requestSeq;
+    var wait = Math.max(0, 1100 - (Date.now() - lastRequestAt));
+    setTimeout(function () {
+      if (seq !== requestSeq) return;
+      lastRequestAt = Date.now();
+      if (controller) controller.abort();
+      controller = new AbortController();
+      var url = NOMINATIM + "?format=jsonv2&addressdetails=1&limit=6&accept-language=en&q=" + enc(query);
+      fetch(url, { signal: controller.signal, headers: { "Accept": "application/json" } })
+        .then(function (res) { return res.ok ? res.json() : []; })
+        .then(function (data) {
+          if (seq !== requestSeq) return;
+          if (!Array.isArray(data)) data = [];
+          if (!data.length) {
+            var cleaned = query.replace(/\b(branch|near|shop|store|the|in|at|of|ka|ke|ki)\b/gi, " ").replace(/\s+/g, " ").trim();
+            if (cleaned && cleaned.toLowerCase() !== key) {
+              return fetch(NOMINATIM + "?format=jsonv2&addressdetails=1&limit=6&accept-language=en&q=" + enc(cleaned),
+                { signal: controller.signal, headers: { "Accept": "application/json" } })
+                .then(function (r2) { return r2.ok ? r2.json() : []; })
+                .then(function (d2) {
+                  if (seq !== requestSeq) return;
+                  var list2 = Array.isArray(d2) ? d2 : [];
+                  cache[key] = list2;
+                  renderResults(list2, query);
+                });
+            }
+          }
+          cache[key] = data;
+          renderResults(data, query);
+        })
+        .catch(function (err) {
+          if (err && err.name === "AbortError") return;
+          if (seq !== requestSeq) return;
+          renderResults([], query);
+        });
+    }, wait);
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var value = input.value.trim();
+    if (!value) {
+      showToast("Type a place name to search");
+      return;
+    }
+    showPlace(value, 14, value);
+  });
+
+  input.addEventListener("input", function () {
+    clearBtn.hidden = !input.value;
+    clearTimeout(debounceTimer);
+    var value = input.value.trim();
+    if (value.length < 3) {
+      closePanel();
+      return;
+    }
+    debounceTimer = setTimeout(function () { fetchPlaces(value); }, 450);
+  });
+
+  input.addEventListener("focus", function () {
+    if (input.value.trim().length >= 3 && panel.childElementCount) panel.classList.add("show");
+  });
+
+  clearBtn.addEventListener("click", function () {
+    input.value = "";
+    clearBtn.hidden = true;
+    closePanel();
+    input.focus();
+  });
+
+  frame.addEventListener("load", function () {
+    frameLoaded = true;
+    notice.classList.remove("show");
+    clearTimeout(slowTimer);
+  });
+
+  frame.addEventListener("error", function () {
+    frameLoaded = false;
+    noticeText.textContent = "Google Maps could not load here.";
+    notice.classList.add("show");
+  });
+
+  locBtn.addEventListener("click", function () {
+    if (!navigator.geolocation) {
+      showToast("This browser has no location support");
+      return;
+    }
+    locBtn.classList.add("busy");
+    navigator.geolocation.getCurrentPosition(function (position) {
+      locBtn.classList.remove("busy");
+      var coords = position.coords.latitude.toFixed(6) + "," + position.coords.longitude.toFixed(6);
+      lastPlace = coords;
+      lastLabel = "";
+      input.value = "My location";
+      clearBtn.hidden = false;
+      closePanel();
+      loadFrame(mapsUrl(coords, 16));
+      noticeLink.href = "https://www.google.com/maps?q=" + enc(coords);
+      showToast("Showing your location");
+    }, function (error) {
+      locBtn.classList.remove("busy");
+      var reason = (error && error.code === 1)
+        ? "Location permission is blocked. Allow it for this site in the browser settings."
+        : "Could not get your location. Try again.";
+      showToast(reason, 4200);
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  });
+
+  function openSheet() {
+    closePanel();
+    sheet.classList.add("open");
+    sheet.setAttribute("aria-hidden", "false");
+    if (!toInput.value && lastLabel) toInput.value = lastLabel;
+    setTimeout(function () { toInput.focus(); }, 260);
+  }
+
+  function closeSheetFn() {
+    sheet.classList.remove("open");
+    sheet.setAttribute("aria-hidden", "true");
+  }
+
+  dirBtn.addEventListener("click", openSheet);
+  closeSheet.addEventListener("click", closeSheetFn);
+
+  Array.prototype.forEach.call(document.querySelectorAll(".mode"), function (btn) {
+    btn.addEventListener("click", function () {
+      Array.prototype.forEach.call(document.querySelectorAll(".mode"), function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      mode = btn.getAttribute("data-mode");
+    });
+  });
+
+  function resolveFrom(callback) {
+    var typed = fromInput.value.trim();
+    if (typed) { callback(typed); return; }
+    if (!navigator.geolocation) { callback(""); return; }
+    navigator.geolocation.getCurrentPosition(function (position) {
+      callback(position.coords.latitude.toFixed(6) + "," + position.coords.longitude.toFixed(6));
+    }, function () { callback(""); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+  }
+
+  function destination() {
+    var to = toInput.value.trim() || lastPlace;
+    if (!to) {
+      showToast("Add a destination first");
+      toInput.focus();
+      return "";
+    }
+    return to;
+  }
+
+  goDir.addEventListener("click", function () {
+    var to = destination();
+    if (!to) return;
+    goDir.disabled = true;
+    resolveFrom(function (from) {
+      goDir.disabled = false;
+      window.open(dirUrl(from, to, mode), "_blank", "noopener");
+      showToast("Opening directions in Google Maps");
+    });
+  });
+
+  hereDir.addEventListener("click", function () {
+    var to = destination();
+    if (!to) return;
+    hereDir.disabled = true;
+    resolveFrom(function (from) {
+      hereDir.disabled = false;
+      closeSheetFn();
+      loadFrame(embedDirUrl(from, to, mode));
+      showToast("Loading the route on this map");
+    });
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") { closeSheetFn(); closePanel(); }
+  });
+
+  loadFrame(mapsUrl("India", 4));
+})();
+</script>
+</body>
+</html>
