@@ -335,7 +335,8 @@
 
 <div class="share-bar" id="shareBar" hidden>
   <span class="link" id="shareLink">–</span>
-  <button class="pri" id="copyShare" type="button">Copy</button>
+  <button class="pri" id="waShare" type="button">WhatsApp</button>
+  <button id="copyShare" type="button">Copy</button>
   <button id="stopShare" type="button">Band</button>
 </div>
 
@@ -446,6 +447,7 @@
   var shareBar = document.getElementById("shareBar");
   var shareLink = document.getElementById("shareLink");
   var copyShare = document.getElementById("copyShare");
+  var waShare = document.getElementById("waShare");
   var stopShare = document.getElementById("stopShare");
   var watchBar = document.getElementById("watchBar");
   var watchText = document.getElementById("watchText");
@@ -1770,7 +1772,17 @@
   }
 
   function startShare() {
-    if (!live.on) { showToast("Pehle live location chalu karo", 2600); return; }
+    if (!live.on) {
+      showToast("Live location chalu kar rahe hain…", 2000);
+      if (share.retry) { showToast("Location permission chahiye sharing ke liye", 3200); return; }
+      share.retry = true;
+      startLive();
+      setTimeout(function () {
+        share.retry = false;
+        if (live.on) startShare();
+      }, 2500);
+      return;
+    }
     if (!share.id) share.id = shareId();
     shareBar.hidden = false;
     shareLink.textContent = shareUrl(share.id);
@@ -1792,6 +1804,15 @@
     startShare();
   });
   stopShare.addEventListener("click", stopShare);
+  waShare.addEventListener("click", function () {
+    var text = "Meri live location: " + shareLink.textContent;
+    if (navigator.share) {
+      navigator.share({ title: "Live location", text: text, url: shareLink.textContent }).catch(function () {});
+      return;
+    }
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+  });
+
   copyShare.addEventListener("click", function () {
     var text = shareLink.textContent;
     if (navigator.clipboard && navigator.clipboard.writeText) {
