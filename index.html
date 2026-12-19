@@ -184,6 +184,21 @@
     padding: 8px 11px; border-radius: 9px; }
   .saved-item .del { font: inherit; font-size: 15px; border: 0; background: none; color: #80868b; padding: 6px 8px; }
   .saved-empty { padding: 14px 4px; color: #5f6368; font-size: 14px; }
+  .share-bar { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 104px);
+    z-index: 13; background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(60,64,67,.3);
+    padding: 10px 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #202124; }
+  .share-bar .link { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: #1a73e8; font-size: 12px; }
+  .share-bar button { font: inherit; font-size: 13px; border: 0; background: #f1f3f4; color: #202124;
+    padding: 8px 10px; border-radius: 9px; white-space: nowrap; }
+  .share-bar button.pri { background: #1a73e8; color: #fff; }
+  .watch-bar { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 66px); z-index: 13;
+    background: #202124; color: #fff; border-radius: 12px; padding: 10px 12px; display: flex; align-items: center;
+    gap: 10px; font-size: 13px; box-shadow: 0 2px 10px rgba(60,64,67,.4); }
+  .watch-bar .txt { flex: 1; min-width: 0; }
+  .watch-bar small { display: block; opacity: .75; font-size: 11px; margin-top: 2px; }
+  .watch-bar button { font: inherit; font-size: 13px; border: 0; background: rgba(255,255,255,.16); color: #fff;
+    padding: 8px 10px; border-radius: 9px; }
   .nav-bottom .costline { display: block; color: #5f6368; font-size: 12px; margin-top: 2px; }
 </style>
 </head>
@@ -281,6 +296,7 @@
 <div class="live-bar" id="liveBar" hidden>
   <span class="pulse" aria-hidden="true"></span>
   <span class="txt"><b>Live location</b><small id="liveText">waiting for GPS…</small></span>
+  <button class="live-btn ghost" id="shareBtn" type="button">Share</button>
   <button class="live-btn ghost" id="recenterBtn" type="button">Recenter</button>
   <button class="live-btn stop" id="stopLive" type="button">Stop</button>
 </div>
@@ -303,6 +319,17 @@
   </div>
   <div id="savedList"></div>
 </section>
+
+<div class="share-bar" id="shareBar" hidden>
+  <span class="link" id="shareLink">–</span>
+  <button class="pri" id="copyShare" type="button">Copy</button>
+  <button id="stopShare" type="button">Band</button>
+</div>
+
+<div class="watch-bar" id="watchBar" hidden>
+  <span class="txt"><b>Live share dekh rahe ho</b><small id="watchText">jod rahe hain…</small></span>
+  <button id="stopWatch" type="button">Band</button>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -393,6 +420,14 @@
   var peopleInput = document.getElementById("people");
   var costOut = document.getElementById("costOut");
   var navCost = document.getElementById("navCost");
+  var shareBtn = document.getElementById("shareBtn");
+  var shareBar = document.getElementById("shareBar");
+  var shareLink = document.getElementById("shareLink");
+  var copyShare = document.getElementById("copyShare");
+  var stopShare = document.getElementById("stopShare");
+  var watchBar = document.getElementById("watchBar");
+  var watchText = document.getElementById("watchText");
+  var stopWatch = document.getElementById("stopWatch");
 
   function enc(value) { return encodeURIComponent(String(value).trim()); }
 
@@ -742,6 +777,21 @@
       ctx.fillStyle = "#1a73e8";
       ctx.fill();
       live.dot = pt;
+    }
+    if (share.watch && share.other) {
+      var op = projectToScreen(share.other.lat, share.other.lng, live.view, w, h);
+      ctx.beginPath();
+      ctx.arc(op.x, op.y, 11, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(234,67,53,0.18)";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(op.x, op.y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(op.x, op.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = "#ea4335";
+      ctx.fill();
     }
     drawMeasure(ctx);
   }
@@ -1637,6 +1687,107 @@
     });
     showToast("Route chuno", 2200);
   }
+
+
+  /* ---------- live location sharing (Cloudflare relay) ---------- */
+
+  var RELAY = "https://mapshare-relay.deshkara50.workers.dev";
+  var share = { id: "", timer: 0, watch: false, other: null, ws: null };
+
+  function shareId() {
+    var chars = "abcdefghijkmnpqrstuvwxyz23456789";
+    var out = "";
+    for (var i = 0; i < 7; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+    return out;
+  }
+
+  function shareUrl(id) {
+    return location.origin + location.pathname + "#s=" + id;
+  }
+
+  function postPosition() {
+    if (!share.id || !live.last) return;
+    var body = JSON.stringify({ lat: live.last.lat, lng: live.last.lng, acc: live.last.acc || 20, t: Date.now() });
+    fetch(RELAY + "/s/" + share.id, { method: "POST", body: body, headers: { "Content-Type": "text/plain" } })
+      .catch(function () {});
+  }
+
+  function startShare() {
+    if (!live.on) { showToast("Pehle live location chalu karo", 2600); return; }
+    if (!share.id) share.id = shareId();
+    shareBar.hidden = false;
+    shareLink.textContent = shareUrl(share.id);
+    postPosition();
+    clearInterval(share.timer);
+    share.timer = setInterval(postPosition, 5000);
+    showToast("Link kisi ko bhejo, wo live dot dekhega", 3200);
+  }
+
+  function stopShare() {
+    clearInterval(share.timer);
+    share.timer = 0;
+    shareBar.hidden = true;
+    showToast("Sharing band", 2000);
+  }
+
+  shareBtn.addEventListener("click", function () {
+    if (share.timer) { stopShare(); return; }
+    startShare();
+  });
+  stopShare.addEventListener("click", stopShare);
+  copyShare.addEventListener("click", function () {
+    var text = shareLink.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { showToast("Link copy ho gaya", 2000); },
+        function () { showToast(text, 4000); });
+    } else {
+      showToast(text, 4000);
+    }
+  });
+
+  function watchShare(id) {
+    share.watch = true;
+    share.id = id;
+    watchBar.hidden = false;
+    watchText.textContent = "jod rahe hain…";
+    liveLayer.hidden = false;
+    if (!live.view) live.view = { lat: curView.lat, lng: curView.lng, zoom: curView.zoom };
+    sizeCanvas();
+    var proto = RELAY.indexOf("https") === 0 ? "wss" : "ws";
+    var ws = new WebSocket(proto + "://" + RELAY.replace(/^https?:\/\//, "") + "/s/" + id);
+    share.ws = ws;
+    ws.onmessage = function (event) {
+      var data = null;
+      try { data = JSON.parse(event.data); } catch (e) { return; }
+      if (!data || typeof data.lat !== "number") return;
+      var first = !share.other;
+      share.other = { lat: data.lat, lng: data.lng, acc: data.acc || 20, t: data.t || Date.now() };
+      var when = new Date(share.other.t);
+      watchText.textContent = "\u00b1" + Math.round(share.other.acc) + " m \u00b7 " +
+        String(when.getHours()).padStart(2, "0") + ":" + String(when.getMinutes()).padStart(2, "0") + ":" +
+        String(when.getSeconds()).padStart(2, "0");
+      if (first) {
+        live.view = { lat: data.lat, lng: data.lng, zoom: 16 };
+        loadFrame(llUrl(data.lat, data.lng, 16));
+      }
+      drawLive();
+    };
+    ws.onclose = function () { if (share.watch) watchText.textContent = "connection band ho gaya"; };
+  }
+
+  function stopWatch() {
+    share.watch = false;
+    share.other = null;
+    if (share.ws) { try { share.ws.close(); } catch (e) {} share.ws = null; }
+    watchBar.hidden = true;
+    if (history.replaceState) history.replaceState(null, "", location.pathname + location.search);
+    drawLive();
+  }
+
+  stopWatch.addEventListener("click", stopWatch);
+
+  var hashMatch = /#s=([a-z0-9]{4,24})/i.exec(location.hash || "");
+  if (hashMatch) watchShare(hashMatch[1].toLowerCase());
 
   var savedView = lsGet("mx.view", null);
   loadFrame(savedView ? llUrl(savedView.lat, savedView.lng, savedView.zoom) : mapsUrl("India", 4));
