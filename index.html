@@ -436,6 +436,7 @@
   });
 
   locBtn.addEventListener("click", function () {
+    closePanel();
     if (!navigator.geolocation) {
       showToast("This browser has no location support");
       return;
