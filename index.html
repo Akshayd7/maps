@@ -295,8 +295,8 @@
   }
 
   function llUrl(lat, lng, zoom) {
-    return "https://maps.google.com/maps?ll=" + Number(lat).toFixed(6) + "," + Number(lng).toFixed(6) +
-      "&z=" + (zoom || 17) + "&output=embed";
+    return "https://www.google.com/maps?q=" + Number(lat).toFixed(6) + "," + Number(lng).toFixed(6) +
+      "&z=" + (zoom || 17) + "&hl=en&output=embed";
   }
 
   function googleSearchUrl(query) {
@@ -812,12 +812,18 @@
     }
     var key = "geo:" + name.toLowerCase();
     if (cache[key]) { done(cache[key].lat, cache[key].lon, cache[key].label); return; }
-    fetch(NOMINATIM + "?format=jsonv2&limit=1&accept-language=en&q=" + enc(name),
+    fetch(NOMINATIM + "?format=jsonv2&addressdetails=1&limit=5&accept-language=en&q=" + enc(name),
       { headers: { "Accept": "application/json" } })
       .then(function (r) { return r.ok ? r.json() : []; })
       .then(function (list) {
         if (!Array.isArray(list) || !list.length) { done(null, null, null); return; }
-        var hit = list[0];
+        var prefer = { city: 9, town: 9, village: 8, municipality: 9, suburb: 7, hamlet: 6, road: 6 };
+        var hit = list[0], best = -1;
+        for (var i = 0; i < list.length; i++) {
+          var t = (list[i].addresstype || list[i].type || "").toLowerCase();
+          var score = prefer[t] || 0;
+          if (score > best) { best = score; hit = list[i]; }
+        }
         cache[key] = { lat: parseFloat(hit.lat), lon: parseFloat(hit.lon), label: hit.display_name };
         done(parseFloat(hit.lat), parseFloat(hit.lon), hit.display_name);
       })
