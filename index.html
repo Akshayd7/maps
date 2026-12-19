@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Map Explorer</title>
-<meta name="theme-color" content="#ffffff" />
+<title>Map Explorer – jagah, raasta, live location</title>
+<meta name="theme-color" content="#1a73e8" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="description" content="Search any place by name, find your location and get directions on Google Maps." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%231a73e8' d='M32 4C21 4 12 13 12 24c0 14 20 36 20 36s20-22 20-36C52 13 43 4 32 4z'/%3E%3Ccircle cx='32' cy='24' r='8' fill='%23ffffff'/%3E%3C/svg%3E" />
 <style>
@@ -199,10 +202,20 @@
   .watch-bar small { display: block; opacity: .75; font-size: 11px; margin-top: 2px; }
   .watch-bar button { font: inherit; font-size: 13px; border: 0; background: rgba(255,255,255,.16); color: #fff;
     padding: 8px 10px; border-radius: 9px; }
+  .recent-head { padding: 10px 14px 4px; font-size: 12px; color: #5f6368; }
+  .boot { position: fixed; inset: 0; z-index: 40; background: #eef1f5; display: flex; align-items: center;
+    justify-content: center; flex-direction: column; gap: 14px; color: #5f6368; font-size: 14px;
+    transition: opacity .35s ease; }
+  .boot.gone { opacity: 0; pointer-events: none; }
+  .boot .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #d2d6dc;
+    border-top-color: #1a73e8; animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   .nav-bottom .costline { display: block; color: #5f6368; font-size: 12px; margin-top: 2px; }
 </style>
 </head>
 <body>
+
+<div class="boot" id="boot"><div class="spin"></div><span>Map khul raha he…</span></div>
 
 <iframe id="gmap" title="Google Map" allowfullscreen
         referrerpolicy="no-referrer-when-downgrade"
@@ -249,11 +262,11 @@
   </div>
   <div class="field">
     <span class="dot start"></span>
-    <input id="from" type="text" placeholder="From (my location)" autocapitalize="off" spellcheck="false" />
+    <input id="from" type="text" placeholder="Kahan se (meri location)" autocapitalize="off" spellcheck="false" />
   </div>
   <div class="field">
     <span class="dot end"></span>
-    <input id="to" type="text" placeholder="To" autocapitalize="off" spellcheck="false" />
+    <input id="to" type="text" placeholder="Kahan tak jaana he" autocapitalize="off" spellcheck="false" />
   </div>
   <div class="modes" role="group" aria-label="Travel mode">
     <button class="mode active" type="button" data-mode="d">Car</button>
@@ -383,6 +396,7 @@
   var lastPlace = "";
   var lastLabel = "";
   var frameLoaded = false;
+  var boot = document.getElementById("boot");
   var toastTimer = 0;
   var slowTimer = 0;
   var debounceTimer = 0;
@@ -475,6 +489,7 @@
       if (!frameLoaded) {
         noticeText.textContent = "Google Maps is slow to load here.";
         notice.classList.add("show");
+        if (boot && boot.parentNode) { boot.classList.add("gone"); setTimeout(function () { if (boot.parentNode) boot.parentNode.removeChild(boot); }, 400); }
       }
     }, 9000);
   }
@@ -484,6 +499,7 @@
     lastLat = Number(lat);
     lastLng = Number(lon);
     lastPlace = coords;
+    saveRecent(label || coords, Number(lat), Number(lon));
     lastLabel = label || coords;
     input.value = label || coords;
     clearBtn.hidden = false;
@@ -655,8 +671,40 @@
     debounceTimer = setTimeout(function () { fetchPlaces(value); }, 450);
   });
 
+  function recentList() { return lsGet("mx.recent", []); }
+
+  function saveRecent(label, lat, lng) {
+    if (!label) return;
+    var list = recentList().filter(function (r) { return r.label !== label; });
+    list.unshift({ label: label, lat: lat, lng: lng });
+    lsSet("mx.recent", list.slice(0, 6));
+  }
+
+  function renderRecent() {
+    var list = recentList();
+    if (!list.length) return false;
+    panel.textContent = "";
+    var head = document.createElement("div");
+    head.className = "recent-head";
+    head.textContent = "Pichhli baar dekhi jagah";
+    panel.appendChild(head);
+    list.forEach(function (item) {
+      row(PIN, item.label, "Tap karke kholo", function () {
+        if (typeof item.lat === "number") showPlaceAt(item.lat, item.lng, 16, item.label);
+        else showPlace(item.label, 14, item.label);
+      });
+    });
+    panel.classList.add("show");
+    return true;
+  }
+
   input.addEventListener("focus", function () {
-    if (input.value.trim().length >= 3 && panel.childElementCount) panel.classList.add("show");
+    if (input.value.trim().length >= 3 && panel.childElementCount) { panel.classList.add("show"); return; }
+    if (!input.value.trim()) renderRecent();
+  });
+
+  input.addEventListener("click", function () {
+    if (!input.value.trim()) renderRecent();
   });
 
   clearBtn.addEventListener("click", function () {
@@ -667,6 +715,7 @@
   });
 
   frame.addEventListener("load", function () {
+    if (boot) { boot.classList.add("gone"); setTimeout(function () { if (boot.parentNode) boot.parentNode.removeChild(boot); }, 500); }
     frameLoaded = true;
     notice.classList.remove("show");
     clearTimeout(slowTimer);
