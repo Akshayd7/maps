@@ -80,7 +80,7 @@
     display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
   .nav-fab[hidden]{display:none}
   .nav-fab svg{width:22px;height:22px;fill:#1a73e8;transition:transform .2s}
-  .live-layer{position:fixed;inset:0;z-index:6;touch-action:none}
+  .live-layer{position:fixed;inset:0;z-index:6;touch-action:none;pointer-events:none}
   .live-layer canvas{width:100%;height:100%;display:block}
   .live-bar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 42px);z-index:12;
     display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;
@@ -147,6 +147,44 @@
   .notice.show{display:flex}
   .notice a{color:var(--blue);font-weight:600;text-decoration:none;white-space:nowrap}
   .notice span{flex:1;min-width:0}
+  [hidden] { display: none !important; }
+  .cost { margin: 12px 2px 0; border-top: 1px solid #e8eaed; padding-top: 12px; }
+  .cost-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .cost-row select, .cost-row input {
+    flex: 1 1 0; min-width: 0; font: inherit; font-size: 14px; padding: 10px 11px; border-radius: 10px;
+    border: 1px solid #dadce0; background: #fff; color: #202124;
+  }
+  .cost-row select { flex: 0 0 88px; }
+  .cost small { display: block; color: #5f6368; font-size: 12.5px; line-height: 1.35; }
+  .alts { display: flex; flex-direction: column; gap: 8px; margin: 12px 2px 0; }
+  .alt { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%;
+    text-align: left; font: inherit; font-size: 14px; padding: 11px 12px; border-radius: 12px;
+    border: 1px solid #dadce0; background: #fff; color: #202124; }
+  .alt b { font-weight: 500; }
+  .alt small { color: #5f6368; font-size: 12px; display: block; margin-top: 2px; }
+  .speedo { position: fixed; right: 12px; top: 112px; z-index: 6; background: #fff; border-radius: 14px;
+    box-shadow: 0 2px 10px rgba(60,64,67,.3); padding: 8px 12px; text-align: center; min-width: 76px; }
+  .speedo b { display: block; font-size: 24px; line-height: 1.05; color: #202124; font-variant-numeric: tabular-nums; }
+  .speedo small { color: #5f6368; font-size: 11px; }
+  .speedo em { display: block; font-style: normal; font-size: 11px; color: #80868b; margin-top: 2px; }
+  .measure-tap { position: fixed; inset: 0; z-index: 8; background: transparent; }
+  .measure-bar { position: fixed; left: 12px; right: 12px; bottom: 24px; z-index: 12; background: #fff;
+    border-radius: 14px; box-shadow: 0 2px 10px rgba(60,64,67,.3); padding: 12px 14px; display: flex;
+    align-items: center; gap: 8px; font-size: 14px; color: #202124; }
+  .measure-bar .txt { flex: 1; min-width: 0; }
+  .measure-bar .txt b { display: block; font-weight: 500; }
+  .measure-bar .txt small { display: block; color: #5f6368; font-size: 12px; margin-top: 2px; }
+  .measure-bar button { font: inherit; font-size: 13px; border: 0; background: #f1f3f4; color: #202124;
+    padding: 9px 11px; border-radius: 9px; white-space: nowrap; }
+  .saved-item { display: flex; align-items: center; gap: 10px; padding: 12px 4px; border-bottom: 1px solid #eef0f2; }
+  .saved-item .nm { flex: 1; min-width: 0; text-align: left; background: none; border: 0; font: inherit; padding: 0; }
+  .saved-item .nm b { display: block; font-weight: 500; font-size: 15px; color: #202124; }
+  .saved-item .nm small { color: #5f6368; font-size: 12px; }
+  .saved-item .act { font: inherit; font-size: 13px; border: 0; background: #e8f0fe; color: #1a73e8;
+    padding: 8px 11px; border-radius: 9px; }
+  .saved-item .del { font: inherit; font-size: 15px; border: 0; background: none; color: #80868b; padding: 6px 8px; }
+  .saved-empty { padding: 14px 4px; color: #5f6368; font-size: 14px; }
+  .nav-bottom .costline { display: block; color: #5f6368; font-size: 12px; margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -166,6 +204,12 @@
 </div>
 
 <div class="fabs">
+  <button class="fab" id="saveBtn" type="button" aria-label="Saved places" title="Saved places">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+  </button>
+  <button class="fab" id="measureBtn" type="button" aria-label="Measure distance" title="Measure distance">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h18v3H3zm2-9h2v4H5zm4 0h2v4H9zm4 0h2v4h-2zm4 0h2v4h-2zM4 4h16v6H4z"/></svg>
+  </button>
   <button class="fab" id="liveBtn" type="button" aria-label="Live location" title="Live location">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
   </button>
@@ -201,6 +245,19 @@
     <button class="mode" type="button" data-mode="w">Walk</button>
     <button class="mode" type="button" data-mode="b">Bike</button>
   </div>
+  <div class="alts" id="alts" hidden></div>
+  <div class="cost">
+    <div class="cost-row">
+      <select id="vehicle" aria-label="Vehicle"><option value="car">Car</option><option value="bike">Bike</option></select>
+      <input id="mileage" type="number" inputmode="decimal" min="1" step="0.5" placeholder="km/l" aria-label="Mileage in km per litre" />
+      <input id="rate" type="number" inputmode="decimal" min="1" step="0.5" placeholder="&#8377;/litre" aria-label="Fuel rate per litre" />
+    </div>
+    <div class="cost-row">
+      <input id="toll" type="number" inputmode="decimal" min="0" step="5" placeholder="Toll &#8377;" aria-label="Toll amount" />
+      <input id="people" type="number" inputmode="numeric" min="1" step="1" placeholder="People" aria-label="Number of people" />
+    </div>
+    <small id="costOut">Pick a route to see fuel, toll and split</small>
+  </div>
   <button class="primary" id="goDir" type="button">Open in Google Maps</button>
   <button class="secondary" id="hereDir" type="button">Start navigation</button>
 </section>
@@ -211,7 +268,7 @@
 </div>
 
 <div class="nav-bottom" id="navBottom" hidden>
-  <div class="txt"><b id="navEtaBig">–</b><small id="navRemain">–</small></div>
+  <div class="txt"><b id="navEtaBig">–</b><small id="navRemain">–</small><small class="costline" id="navCost"></small></div>
   <button id="endNav" type="button" aria-label="Exit navigation">&#10005;</button>
 </div>
 
@@ -227,6 +284,25 @@
   <button class="live-btn ghost" id="recenterBtn" type="button">Recenter</button>
   <button class="live-btn stop" id="stopLive" type="button">Stop</button>
 </div>
+
+<div class="speedo" id="speedo" hidden><b id="spdNow">0</b><small>km/h</small><em id="spdMax">max 0</em></div>
+
+<div class="measure-tap" id="measureTap" hidden></div>
+<div class="measure-bar" id="measureBar" hidden>
+  <span class="txt"><b id="measureText">Tap the map to add points</b><small id="measureSub"></small></span>
+  <button id="measureRoute" type="button">Route</button>
+  <button id="measureClear" type="button">Clear</button>
+  <button id="measureDone" type="button">Done</button>
+</div>
+
+<section class="sheet" id="savedSheet" aria-hidden="true">
+  <div class="grab"></div>
+  <div class="sheet-head">
+    <h2>Saved places</h2>
+    <button class="icon-btn" id="closeSaved" type="button" aria-label="Close saved places">&#10005;</button>
+  </div>
+  <div id="savedList"></div>
+</section>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -287,6 +363,36 @@
   var lastRequestAt = 0;
   var cache = {};
   var controller = null;
+  var curView = { lat: 21.6, lng: 87.3, zoom: 4 };
+  var lastLat = null;
+  var lastLng = null;
+  var speedMax = 0;
+  var lastFix = null;
+  var costKm = 0;
+  var tollKey = "";
+  var savedSheet = document.getElementById("savedSheet");
+  var savedList = document.getElementById("savedList");
+  var saveBtn = document.getElementById("saveBtn");
+  var closeSaved = document.getElementById("closeSaved");
+  var measureBtn = document.getElementById("measureBtn");
+  var measureTap = document.getElementById("measureTap");
+  var measureBar = document.getElementById("measureBar");
+  var measureText = document.getElementById("measureText");
+  var measureSub = document.getElementById("measureSub");
+  var measureRouteBtn = document.getElementById("measureRoute");
+  var measureClear = document.getElementById("measureClear");
+  var measureDone = document.getElementById("measureDone");
+  var speedo = document.getElementById("speedo");
+  var spdNow = document.getElementById("spdNow");
+  var spdMax = document.getElementById("spdMax");
+  var altsBox = document.getElementById("alts");
+  var vehicleSel = document.getElementById("vehicle");
+  var mileageInput = document.getElementById("mileage");
+  var rateInput = document.getElementById("rate");
+  var tollInput = document.getElementById("toll");
+  var peopleInput = document.getElementById("people");
+  var costOut = document.getElementById("costOut");
+  var navCost = document.getElementById("navCost");
 
   function enc(value) { return encodeURIComponent(String(value).trim()); }
 
@@ -323,6 +429,9 @@
   }
 
   function loadFrame(url) {
+    var m = /(?:[?&])(?:q|ll)=(-?\d+\.?\d*),(-?\d+\.?\d*)/.exec(url);
+    var z = /[?&]z=(\d+)/.exec(url);
+    if (m) curView = { lat: parseFloat(m[1]), lng: parseFloat(m[2]), zoom: z ? parseInt(z[1], 10) : curView.zoom };
     frameLoaded = false;
     clearTimeout(slowTimer);
     notice.classList.remove("show");
@@ -337,6 +446,8 @@
 
   function showPlaceAt(lat, lon, zoom, label) {
     var coords = Number(lat).toFixed(6) + "," + Number(lon).toFixed(6);
+    lastLat = Number(lat);
+    lastLng = Number(lon);
     lastPlace = coords;
     lastLabel = label || coords;
     input.value = label || coords;
@@ -596,40 +707,43 @@
   }
 
   function drawLive() {
-    if (!live.on || !live.ctx || !live.view || !live.last) return;
+    if (!live.ctx || !live.view) return;
     var ctx = live.ctx;
     var w = live.w;
     var h = live.h;
     ctx.clearRect(0, 0, w, h);
     drawRoute(ctx);
-    var pt = projectToScreen(live.last.lat, live.last.lng, live.view, w, h);
-    var mpp = metersPerPixel(live.last.lat, live.view.zoom);
-    var radius = Math.max(14, (live.last.acc || 15) / mpp);
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(26,115,232,0.14)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(26,115,232,0.42)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    if (nav.on && nav.heading !== null) {
-      var cone = Math.PI / 7;
+    if (live.last) {
+      var pt = projectToScreen(live.last.lat, live.last.lng, live.view, w, h);
+      var mpp = metersPerPixel(live.last.lat, live.view.zoom);
+      var radius = Math.max(14, (live.last.acc || 15) / mpp);
       ctx.beginPath();
-      ctx.moveTo(pt.x, pt.y);
-      ctx.arc(pt.x, pt.y, 34, nav.heading - Math.PI / 2 - cone, nav.heading - Math.PI / 2 + cone);
-      ctx.closePath();
-      ctx.fillStyle = "rgba(26,115,232,0.22)";
+      ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(26,115,232,0.14)";
       ctx.fill();
+      ctx.strokeStyle = "rgba(26,115,232,0.42)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      if (nav.on && nav.heading !== null) {
+        var cone = Math.PI / 7;
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+        ctx.arc(pt.x, pt.y, 34, nav.heading - Math.PI / 2 - cone, nav.heading - Math.PI / 2 + cone);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(26,115,232,0.22)";
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#1a73e8";
+      ctx.fill();
+      live.dot = pt;
     }
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
-    ctx.fillStyle = "#ffffff";
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
-    ctx.fillStyle = "#1a73e8";
-    ctx.fill();
-    live.dot = pt;
+    drawMeasure(ctx);
   }
 
   function startLive() {
@@ -666,6 +780,11 @@
     loadFrame(llUrl(lat, lng, 17));
     drawLive();
     liveText.textContent = "\u00b1" + Math.round(acc) + " m \u00b7 waiting for updates";
+    speedMax = 0;
+    lastFix = null;
+    spdNow.textContent = "0";
+    spdMax.textContent = "max 0";
+    speedo.hidden = false;
     live.watchId = navigator.geolocation.watchPosition(onLivePos, onLiveError, {
       enableHighAccuracy: true, timeout: 20000, maximumAge: 3000
     });
@@ -676,6 +795,7 @@
     var lat = position.coords.latitude;
     var lng = position.coords.longitude;
     live.last = { lat: lat, lng: lng, acc: position.coords.accuracy || 20 };
+    trackSpeed(position);
     drawLive();
     var time = new Date();
     liveText.textContent = "\u00b1" + Math.round(live.last.acc) + " m \u00b7 " +
@@ -711,6 +831,7 @@
     }
     liveLayer.hidden = true;
     liveBar.hidden = true;
+    speedo.hidden = true;
     liveBtn.classList.remove("live-on");
     if (live.ctx) live.ctx.clearRect(0, 0, live.w, live.h);
     if (dropPin && live.last) {
@@ -830,14 +951,14 @@
       .catch(function () { done(null, null, null); });
   }
 
-  function fetchRoute(fromLat, fromLng, toLat, toLng, done, fail) {
+  function fetchRoutes(fromLat, fromLng, toLat, toLng, done, fail) {
     var url = OSRM + fromLng + "," + fromLat + ";" + toLng + "," + toLat +
-      "?overview=full&geometries=geojson&steps=true&alternatives=false";
+      "?overview=full&geometries=geojson&steps=true&alternatives=3";
     fetch(url, { headers: { "Accept": "application/json" } })
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (!data || data.code !== "Ok" || !data.routes || !data.routes.length) { fail(); return; }
-        done(data.routes[0]);
+        done(data.routes);
       })
       .catch(function () { fail(); });
   }
@@ -878,6 +999,15 @@
     document.querySelector(".fabs").style.display = "none";
     live.last = { lat: startPos[0], lng: startPos[1], acc: 20 };
     live.on = true;
+    speedMax = 0;
+    lastFix = null;
+    spdNow.textContent = "0";
+    spdMax.textContent = "max 0";
+    speedo.hidden = false;
+    costKm = (route.distance || nav.total) / 1000;
+    tollKey = "mx.toll." + String(lastLabel || toInput.value || "").toLowerCase().slice(0, 40) + ":" + Math.round(costKm);
+    tollInput.value = lsGet(tollKey, 0);
+    updateCostOut();
     live.view = nav.view;
     liveLayer.hidden = false;
     sizeCanvas();
@@ -918,6 +1048,9 @@
     var mins = nav.total > 0 ? (remain / nav.total) * nav.originalDuration : 0;
     var arrive = new Date(Date.now() + mins * 1000);
     navEtaBig.textContent = fmtTime(mins);
+    var c = tripCost(costKm);
+    navCost.textContent = c ? "Fuel \u20b9" + Math.round(c.fuel) + " + toll \u20b9" + Math.round(c.toll) +
+      " = \u20b9" + Math.round(c.total) + " \u00b7 \u20b9" + Math.round(c.total / c.people) + "/person" : "";
     navRemain.textContent = fmtDist(remain) + " · arrive " +
       String(arrive.getHours()).padStart(2, "0") + ":" + String(arrive.getMinutes()).padStart(2, "0");
     drawLive();
@@ -927,6 +1060,7 @@
     if (!nav.on) return;
     var prev = nav.pos;
     nav.pos = [position.coords.latitude, position.coords.longitude];
+    trackSpeed(position);
     if (typeof position.coords.heading === "number" && !isNaN(position.coords.heading)) {
       nav.heading = position.coords.heading * Math.PI / 180;
     } else if (prev) {
@@ -1014,12 +1148,18 @@
           showToast("Could not find that destination", 3200);
           return;
         }
-        fetchRoute(fromLat, fromLng, toLat, toLng, function (route) {
+        fetchRoutes(fromLat, fromLng, toLat, toLng, function (routes) {
           hereDir.disabled = false;
-          closeSheetFn();
-          closePanel();
-          buildNav(route, [fromLat, fromLng]);
-          showToast("Navigation started");
+          var pick = function (route) {
+            closeSheetFn();
+            closePanel();
+            altsBox.hidden = true;
+            altsBox.innerHTML = "";
+            buildNav(route, [fromLat, fromLng]);
+            showToast("Navigation started");
+          };
+          if (routes.length === 1) { pick(routes[0]); return; }
+          renderAlts(routes, pick);
         }, function () {
           hereDir.disabled = false;
           showToast("Routing service is busy. Try again in a moment.", 3600);
@@ -1040,6 +1180,7 @@
     document.querySelector(".fabs").style.display = "";
     live.on = false;
     liveLayer.hidden = true;
+    speedo.hidden = true;
     if (live.ctx) live.ctx.clearRect(0, 0, live.w, live.h);
   }
 
@@ -1121,6 +1262,377 @@
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape") { closeSheetFn(); closePanel(); }
   });
+
+
+  /* ---------- local storage helpers ---------- */
+
+  function lsGet(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw === null || raw === "") return fallback;
+      var val = JSON.parse(raw);
+      return (val === null || val === undefined) ? fallback : val;
+    } catch (e) { return fallback; }
+  }
+
+  function lsSet(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+
+  /* ---------- trip cost (fuel + toll + split) ---------- */
+
+  var costCfg = lsGet("mx.cost", null) || { vehicle: "car", car: { m: 18, r: 106 }, bike: { m: 45, r: 106 }, people: 1 };
+
+  function tripCost(km) {
+    var mileage = parseFloat(mileageInput.value) || 0;
+    var rate = parseFloat(rateInput.value) || 0;
+    var toll = parseFloat(tollInput.value) || 0;
+    var people = Math.max(1, parseInt(peopleInput.value, 10) || 1);
+    if (!km) return null;
+    if (!mileage || !rate) return null;
+    var fuel = (km / mileage) * rate;
+    return { fuel: fuel, toll: toll, total: fuel + toll, perKm: (fuel + toll) / km, people: people, km: km };
+  }
+
+  function updateCostOut() {
+    var c = tripCost(costKm);
+    if (!costKm) { costOut.textContent = "Pick a route to see fuel, toll and split"; return; }
+    if (!c) { costOut.textContent = "Add mileage and fuel rate"; return; }
+    costOut.textContent = "Fuel \u20b9" + Math.round(c.fuel) + " + toll \u20b9" + Math.round(c.toll) +
+      " = \u20b9" + Math.round(c.total) + " \u00b7 \u20b9" + c.perKm.toFixed(1) + "/km \u00b7 \u20b9" +
+      Math.round(c.total / c.people) + "/person (" + c.people + ")";
+  }
+
+  function applyCostCfg() {
+    vehicleSel.value = costCfg.vehicle || "car";
+    var c = costCfg[costCfg.vehicle] || { m: 18, r: 106 };
+    mileageInput.value = c.m;
+    rateInput.value = c.r;
+    peopleInput.value = costCfg.people || 1;
+  }
+
+  function saveCostCfg() {
+    costCfg.vehicle = vehicleSel.value;
+    costCfg[costCfg.vehicle] = { m: parseFloat(mileageInput.value) || 0, r: parseFloat(rateInput.value) || 0 };
+    costCfg.people = Math.max(1, parseInt(peopleInput.value, 10) || 1);
+    lsSet("mx.cost", costCfg);
+    if (tollKey) lsSet(tollKey, parseFloat(tollInput.value) || 0);
+    updateCostOut();
+  }
+
+  vehicleSel.addEventListener("change", function () { applyCostCfg(); saveCostCfg(); });
+  mileageInput.addEventListener("change", saveCostCfg);
+  rateInput.addEventListener("change", saveCostCfg);
+  tollInput.addEventListener("change", saveCostCfg);
+  peopleInput.addEventListener("change", saveCostCfg);
+  applyCostCfg();
+
+  /* ---------- speedometer ---------- */
+
+  function trackSpeed(position) {
+    var kmh = null;
+    if (typeof position.coords.speed === "number" && position.coords.speed >= 0) kmh = position.coords.speed * 3.6;
+    var t = position.timestamp || Date.now();
+    if ((kmh === null || kmh < 1) && lastFix) {
+      var dt = (t - lastFix.t) / 1000;
+      if (dt > 0.4 && dt < 60) {
+        var d = haversine([lastFix.lat, lastFix.lng], [position.coords.latitude, position.coords.longitude]);
+        if (d > 2) kmh = (d / dt) * 3.6;
+      }
+    }
+    lastFix = { lat: position.coords.latitude, lng: position.coords.longitude, t: t };
+    if (kmh === null) kmh = 0;
+    kmh = Math.max(0, Math.min(300, kmh));
+    if (kmh > speedMax) speedMax = kmh;
+    spdNow.textContent = String(Math.round(kmh));
+    spdMax.textContent = "max " + Math.round(speedMax);
+    speedo.hidden = false;
+  }
+
+  /* ---------- distance measure ---------- */
+
+  var measure = { on: false, pts: [], routeM: null };
+
+  function unproject(px, py, view, w, h) {
+    var size = 256 * Math.pow(2, view.zoom);
+    var s = Math.sin(view.lat * Math.PI / 180);
+    var cx = (view.lng + 180) / 360 * size;
+    var cy = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * size;
+    var wx = cx + (px - w / 2);
+    var wy = cy + (py - h / 2);
+    var lng = wx / size * 360 - 180;
+    var n = Math.PI - 2 * Math.PI * wy / size;
+    var lat = 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+    return [lat, lng];
+  }
+
+  function drawMeasure(ctx) {
+    if (!measure.on || !measure.pts.length) return;
+    var w = live.w, h = live.h, view = live.view || curView;
+    var pts = measure.pts.map(function (p) { return projectToScreen(p[0], p[1], view, w, h); });
+    if (pts.length > 1) {
+      ctx.beginPath();
+      for (var i = 0; i < pts.length; i++) {
+        if (i === 0) ctx.moveTo(pts[i].x, pts[i].y); else ctx.lineTo(pts[i].x, pts[i].y);
+      }
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 7;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+      ctx.strokeStyle = "#188038";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+    pts.forEach(function (p, idx) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#188038";
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 9px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(idx + 1), p.x, p.y + 0.5);
+    });
+  }
+
+  function measureTotal() {
+    var total = 0;
+    for (var i = 1; i < measure.pts.length; i++) total += haversine(measure.pts[i - 1], measure.pts[i]);
+    return total;
+  }
+
+  function updateMeasureBar() {
+    var straight = measureTotal();
+    if (!measure.pts.length) {
+      measureText.textContent = "Tap the map to add points";
+      measureSub.textContent = "Straight-line distance between points";
+      return;
+    }
+    measureText.textContent = fmtDist(straight) + " straight";
+    if (measure.routeM) {
+      var diff = measure.routeM - straight;
+      measureSub.textContent = "Route " + fmtDist(measure.routeM) + " \u00b7 " +
+        (diff >= 0 ? "+" : "") + fmtDist(Math.abs(diff)) + " vs straight";
+    } else {
+      measureSub.textContent = measure.pts.length + " point" + (measure.pts.length > 1 ? "s" : "") + " \u00b7 Route to compare";
+    }
+  }
+
+  function startMeasure() {
+    closePanel();
+    closeSheetFn();
+    closeSavedFn();
+    if (live.on && !nav.on) stopLive(false);
+    measure.on = true;
+    measure.pts = [];
+    measure.routeM = null;
+    measureTap.hidden = false;
+    measureBar.hidden = false;
+    speedo.hidden = true;
+    liveLayer.hidden = false;
+    live.view = { lat: curView.lat, lng: curView.lng, zoom: curView.zoom };
+    sizeCanvas();
+    updateMeasureBar();
+    drawLive();
+    showToast("Tap the map to measure", 2200);
+  }
+
+  function stopMeasure() {
+    measure.on = false;
+    measure.pts = [];
+    measure.routeM = null;
+    measureTap.hidden = true;
+    measureBar.hidden = true;
+    liveLayer.hidden = true;
+    if (live.ctx) live.ctx.clearRect(0, 0, live.w, live.h);
+  }
+
+  measureBtn.addEventListener("click", function () {
+    if (measure.on) stopMeasure(); else startMeasure();
+  });
+
+  measureTap.addEventListener("click", function (event) {
+    if (!measure.on) return;
+    var p = unproject(event.clientX, event.clientY, curView, window.innerWidth, window.innerHeight);
+    measure.pts.push(p);
+    measure.routeM = null;
+    live.view = { lat: curView.lat, lng: curView.lng, zoom: curView.zoom };
+    sizeCanvas();
+    updateMeasureBar();
+    drawLive();
+  });
+
+  measureClear.addEventListener("click", function () {
+    measure.pts = [];
+    measure.routeM = null;
+    updateMeasureBar();
+    drawLive();
+  });
+
+  measureRouteBtn.addEventListener("click", function () {
+    if (measure.pts.length < 2) { showToast("Add at least two points"); return; }
+    var a = measure.pts[0], b = measure.pts[measure.pts.length - 1];
+    measureRouteBtn.disabled = true;
+    fetchRoutes(a[0], a[1], b[0], b[1], function (routes) {
+      measureRouteBtn.disabled = false;
+      measure.routeM = routes[0].distance || 0;
+      updateMeasureBar();
+    }, function () {
+      measureRouteBtn.disabled = false;
+      showToast("Routing service is busy. Try again.", 3200);
+    });
+  });
+
+  measureDone.addEventListener("click", stopMeasure);
+
+  /* ---------- saved places ---------- */
+
+  var savedPlaces = lsGet("mx.saved", []);
+
+  function savePlaces() { lsSet("mx.saved", savedPlaces); }
+
+  function closeSavedFn() {
+    savedSheet.classList.remove("open");
+    savedSheet.setAttribute("aria-hidden", "true");
+  }
+
+  function openSaved() {
+    closePanel();
+    closeSheetFn();
+    renderSaved();
+    savedSheet.classList.add("open");
+    savedSheet.setAttribute("aria-hidden", "false");
+  }
+
+  function renderSaved() {
+    savedList.textContent = "";
+    if (lastLat !== null && lastLng !== null) {
+      var add = document.createElement("div");
+      add.className = "saved-item";
+      var nm = document.createElement("div");
+      nm.className = "nm";
+      var b = document.createElement("b");
+      b.textContent = "Save current place";
+      var sm = document.createElement("small");
+      sm.textContent = lastLabel || (lastLat.toFixed(4) + ", " + lastLng.toFixed(4));
+      nm.appendChild(b);
+      nm.appendChild(sm);
+      var addBtn = document.createElement("button");
+      addBtn.className = "act";
+      addBtn.type = "button";
+      addBtn.textContent = "Save";
+      addBtn.addEventListener("click", function () {
+        var name = window.prompt("Name for this place", lastLabel || "Saved place");
+        if (!name) return;
+        savedPlaces.unshift({ name: name.slice(0, 60), lat: lastLat, lng: lastLng });
+        savePlaces();
+        renderSaved();
+        showToast("Saved " + name.slice(0, 40));
+      });
+      add.appendChild(nm);
+      add.appendChild(addBtn);
+      savedList.appendChild(add);
+    }
+    if (!savedPlaces.length) {
+      var empty = document.createElement("div");
+      empty.className = "saved-empty";
+      empty.textContent = "No saved places yet. Search a place, then save it here.";
+      savedList.appendChild(empty);
+      return;
+    }
+    savedPlaces.forEach(function (place, index) {
+      var rowEl = document.createElement("div");
+      rowEl.className = "saved-item";
+      var nameBtn = document.createElement("button");
+      nameBtn.className = "nm";
+      nameBtn.type = "button";
+      var t = document.createElement("b");
+      t.textContent = place.name;
+      var sub = document.createElement("small");
+      sub.textContent = Number(place.lat).toFixed(4) + ", " + Number(place.lng).toFixed(4);
+      nameBtn.appendChild(t);
+      nameBtn.appendChild(sub);
+      nameBtn.addEventListener("click", function () {
+        closeSavedFn();
+        showPlaceAt(place.lat, place.lng, 16, place.name);
+      });
+      var routeBtn = document.createElement("button");
+      routeBtn.className = "act";
+      routeBtn.type = "button";
+      routeBtn.textContent = "Route";
+      routeBtn.addEventListener("click", function () {
+        closeSavedFn();
+        toInput.value = place.name;
+        lastPlace = Number(place.lat).toFixed(6) + "," + Number(place.lng).toFixed(6);
+        lastLat = Number(place.lat);
+        lastLng = Number(place.lng);
+        startNavigation();
+      });
+      var delBtn = document.createElement("button");
+      delBtn.className = "del";
+      delBtn.type = "button";
+      delBtn.setAttribute("aria-label", "Remove " + place.name);
+      delBtn.textContent = "\u00d7";
+      delBtn.addEventListener("click", function () {
+        savedPlaces.splice(index, 1);
+        savePlaces();
+        renderSaved();
+      });
+      rowEl.appendChild(nameBtn);
+      rowEl.appendChild(routeBtn);
+      rowEl.appendChild(delBtn);
+      savedList.appendChild(rowEl);
+    });
+  }
+
+  saveBtn.addEventListener("click", openSaved);
+  closeSaved.addEventListener("click", closeSavedFn);
+
+  /* ---------- route alternatives ---------- */
+
+  function renderAlts(routes, pick) {
+    altsBox.textContent = "";
+    altsBox.hidden = false;
+    routes.slice(0, 3).forEach(function (route, index) {
+      var btn = document.createElement("button");
+      btn.className = "alt";
+      btn.type = "button";
+      var left = document.createElement("span");
+      var t = document.createElement("b");
+      t.textContent = "Route " + (index + 1);
+      var sm = document.createElement("small");
+      var via = (route.legs && route.legs[0] && route.legs[0].summary) ? route.legs[0].summary : "fastest";
+      sm.textContent = "via " + via;
+      left.appendChild(t);
+      left.appendChild(sm);
+      var right = document.createElement("span");
+      right.style.textAlign = "right";
+      var km = document.createElement("b");
+      km.textContent = fmtDist(route.distance || 0);
+      var tm = document.createElement("small");
+      tm.textContent = fmtTime(route.duration || 0);
+      right.appendChild(km);
+      right.appendChild(tm);
+      btn.appendChild(left);
+      btn.appendChild(right);
+      btn.addEventListener("click", function () {
+        Array.prototype.forEach.call(altsBox.children, function (c) { c.classList.remove("active"); });
+        btn.classList.add("active");
+        costKm = (route.distance || 0) / 1000;
+        tollKey = "mx.toll." + String(lastLabel || toInput.value || "").toLowerCase().slice(0, 40) + ":" + Math.round(costKm);
+        tollInput.value = lsGet(tollKey, 0);
+        updateCostOut();
+        pick(route);
+      });
+      altsBox.appendChild(btn);
+    });
+    showToast("Pick a route", 2200);
+  }
 
   loadFrame(mapsUrl("India", 4));
 })();
